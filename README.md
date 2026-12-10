@@ -70,7 +70,7 @@ Punteggio = 35·identikit + 25·contesto + 40·orari. Ogni blocco vale da 0 a 1.
 
 ## La mappa (dal 10/12/2026)
 
-Pensata per chi esce la sera e la usa dal telefono: tema scuro, italiano e inglese (scelti dalla lingua del telefono, con un pulsante per cambiare).
+Pensata per chi esce la sera e la usa dal telefono: tema notte (default) o giorno con il pulsante ☀️/🌙, italiano e inglese (scelti dalla lingua del telefono, con un pulsante per cambiare). Le scelte restano salvate sul telefono.
 
 - **Due viste:**
   - **🌙 Dopo mezzanotte** (quella di default);

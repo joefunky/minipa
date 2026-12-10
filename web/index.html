@@ -13,15 +13,19 @@
           --notte:#2ecc71; --google:#b07cff; --altro:#7d8594; }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:15px/1.4 system-ui, sans-serif; }
   #map { position:absolute; inset:0; background:var(--bg); }
-  .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); }
+  /* tema giorno */
+  html[data-theme="day"] { --bg:#f4f5f7; --panel:#ffffff; --line:#d5d9e0; --fg:#1d1f24; --muted:#5d6573; --accent:#2457d6;
+          --notte:#1e9e57; --google:#8a4fd8; --altro:#8a919e; }
+  html:not([data-theme="day"]) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); }
+  html[data-theme="day"] #title { text-shadow:none; }
   .leaflet-container a { color: var(--accent); }
-  .leaflet-control-attribution { background: rgba(18,20,24,.8) !important; color: var(--muted); }
+  .leaflet-control-attribution { background: var(--panel) !important; opacity:.85; color: var(--muted); }
   .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--fg); }
   .leaflet-popup-content { margin: 12px 14px; font-size: 14px; min-width: 230px; }
   button { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line);
            border-radius: 10px; padding: 10px 12px; min-height: 44px; cursor: pointer; }
-  button.on { background: var(--accent); color: #0b1020; border-color: var(--accent); font-weight: 600; }
-  button.primary { background: var(--accent); color: #0b1020; border-color: var(--accent); }
+  button.on { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+  button.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
   button:disabled { opacity: .5; }
   #top { position:absolute; z-index:1000; top:max(10px, env(safe-area-inset-top)); left:10px; right:10px;
          display:flex; gap:8px; flex-wrap:wrap; align-items:center; pointer-events:none; }
@@ -30,7 +34,7 @@
   .seg { display:flex; border-radius:10px; overflow:hidden; border:1px solid var(--line); }
   .seg button { border:0; border-radius:0; }
   #legend { position:absolute; z-index:1000; top:calc(max(10px, env(safe-area-inset-top)) + 54px); left:10px;
-            background:rgba(28,31,38,.92); border:1px solid var(--line); border-radius:10px; padding:6px 10px;
+            background:var(--panel); opacity:.95; border:1px solid var(--line); border-radius:10px; padding:6px 10px;
             font-size:13px; color:var(--muted); }
   .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin:0 5px 0 0; vertical-align:-1px; }
   #bottom { position:absolute; z-index:1000; left:10px; right:10px; bottom:max(22px, env(safe-area-inset-bottom));
@@ -62,6 +66,7 @@
   <span id="title">MiniPa</span>
   <div class="seg"><button id="vNotte" class="on"></button><button id="vTutte"></button></div>
   <button id="bList"></button>
+  <button id="bTheme" aria-label="tema / theme">☀️</button>
   <button id="bLang" aria-label="language">EN</button>
 </div>
 <div id="legend"></div>
@@ -118,8 +123,13 @@ const T = {
 let lang = (() => { try { return localStorage.getItem('minipa_lang'); } catch { return null; } })()
   || ((navigator.language || 'it').toLowerCase().startsWith('it') ? 'it' : 'en');
 const t = k => T[lang][k];
+// tema: notte (default) o giorno, salvato sul telefono
+let theme = (() => { try { return localStorage.getItem('minipa_theme'); } catch { return null; } })() || 'night';
+document.documentElement.dataset.theme = theme;
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const COLOR = { notte: css('--notte'), google: css('--google'), altro: css('--altro') };
+const COLOR = {};
+function loadColors() { COLOR.notte = css('--notte'); COLOR.google = css('--google'); COLOR.altro = css('--altro'); }
+loadColors();
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const hm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 
@@ -132,7 +142,9 @@ const layer = L.layerGroup().addTo(map);
 const markers = D.negozi.features.map(f => {
   const p = f.properties, [lon, lat] = f.geometry.coordinates;
   const notte = p.stato !== 'altro';
-  const mk = L.circleMarker([lat, lon], { radius: notte ? 8 : 5, weight: notte ? 2 : 1, color: notte ? '#0b0d10' : '#2a2f38',
+  const day = theme === 'day';
+  const mk = L.circleMarker([lat, lon], { radius: notte ? 8 : 5, weight: notte ? 2 : 1,
+    color: notte ? (day ? '#ffffff' : '#0b0d10') : (day ? '#9aa0aa' : '#2a2f38'),
     fillOpacity: notte ? .95 : .7, fillColor: COLOR[p.stato] }).bindPopup(() => popup(p, lat, lon), { maxWidth: 300 });
   return { p, mk, lat, lon };
 });
@@ -263,12 +275,22 @@ map.on('click', e => {
   adding = false; banner('');
   L.popup({ maxWidth: 300 }).setLatLng(e.latlng).setContent(form(null, e.latlng.lat, e.latlng.lng)).openOn(map);
 });
+$('bTheme').onclick = () => {
+  theme = theme === 'day' ? 'night' : 'day';
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem('minipa_theme', theme); } catch {}
+  loadColors();
+  markers.forEach(m => m.mk.setStyle({ fillColor: COLOR[m.p.stato], color: m.p.stato !== 'altro' ? (theme === 'day' ? '#ffffff' : '#0b0d10') : (theme === 'day' ? '#9aa0aa' : '#2a2f38') }));
+  texts();
+};
 $('bLang').onclick = () => { lang = lang === 'it' ? 'en' : 'it'; try { localStorage.setItem('minipa_lang', lang); } catch {} texts(); };
 function texts() {
   document.documentElement.lang = lang;
   $('vNotte').textContent = t('notte'); $('vTutte').textContent = t('tutte'); $('bList').textContent = t('list');
   $('bLoc').textContent = t('loc'); $('bAdd').textContent = t('add'); $('bClosed').textContent = t('closed');
   $('bLang').textContent = lang === 'it' ? 'EN' : 'IT';
+  $('bTheme').textContent = theme === 'day' ? '🌙' : '☀️';
+  document.querySelector('meta[name=theme-color]').content = css('--bg');
   map.closePopup(); refresh(); placeLegend();
 }
 // la barra in alto può andare su due righe: la legenda si mette sotto
