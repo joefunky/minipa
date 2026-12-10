@@ -59,6 +59,8 @@ def build():
     shops, pre = _overture(shops, pre)
     # punti 'da confermare' suggeriti da Google: solo posizione e place_id (termini EEA)
     shops, pre = google_punti.add(shops, pre, _area)
+    # negozi citati sul web ma assenti dalle altre fonti
+    shops, pre = fonti_web.new_shops(shops, pre, _area)
 
     # negozi nuovi segnalati dai cittadini (note OSM #minipa, esito "nuovo")
     notes = SEG.load()
