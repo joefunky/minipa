@@ -210,6 +210,13 @@ def locali(da, a):
     return ev
 
 
+# Fonti oltre a Zero. Ognuna è una funzione (da, a) -> lista di eventi nel formato comune:
+#   {"t": titolo, "i": "AAAA-MM-GGTHH:MM" (ora di Milano), "f": "AAAA-MM-GG" fine, "l": luogo, "v": via,
+#    "u": link alla pagina, "p": [lat, lon], "s": nome della fonte mostrato nella scheda}
+# Per aggiungerne una (es. Ticketmaster, solo se nell'ambiente c'è la chiave) basta appenderla qui.
+SORGENTI = [locali]
+
+
 def write(cache):
     geo = _load(GEO)
     oggi = date.today()
@@ -231,7 +238,14 @@ def write(cache):
         out.append({"t": html.unescape(ev["titolo"]).strip(), "i": ini, "f": fin,
                     "l": html.unescape(ev.get("luogo") or "").strip(), "v": html.unescape(ev.get("via") or "").strip(), "u": url, "p": pos, "s": "Zero.eu"})
     GEO.write_text(json.dumps(geo, ensure_ascii=False), encoding="utf-8")
-    out = locali(da, a) + out  # prima i locali: nei doppioni vince la loro pagina, che ha l'ora giusta
+    # altre fonti prima di Zero: nei doppioni vince la loro pagina, che ha l'ora giusta
+    extra = []
+    for f in SORGENTI:
+        try:
+            extra += f(da, a)
+        except Exception as e:  # una fonte che si rompe non ferma le altre
+            print(f"  ATTENZIONE eventi {f.__name__}: {type(e).__name__}: {e}")
+    out = extra + out
     # stesso spettacolo due volte (due pagine di Zero, o Zero e il locale): entro 200 m, stesso giorno, un titolo contiene l'altro
     def _n(t):
         return re.sub(r"\W+", " ", t.lower()).strip()

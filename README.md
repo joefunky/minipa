@@ -132,10 +132,29 @@ Pensata per chi esce la sera e la usa dal telefono. Stile "Linea notturna" (dal 
 `src/eventi.py` (passo 6 di `src.run`, facoltativo come il 5) scrive `web/eventi.js`. Sulla mappa il pulsante rosa **Stasera** mostra gli eventi della serata come rombi e li elenca nel pannello in basso, per distanza, con l'ora. Fino alle 5 del mattino vale la sera prima.
 
 - **Fonte:** [Zero.eu](https://zero.eu). Non ha un'API: si leggono le sitemap mensili degli eventi (le ultime 3), si tengono le pagine milanesi e da ogni pagina il blocco JSON-LD `Event`, una richiesta al secondo. robots.txt vieta solo gli URL con parametri. Le pagine lette restano in cache (`data/raw/eventi_zero.json`): ogni notte si scaricano solo le nuove.
-- **Coordinate:** Nominatim, una richiesta al secondo, con cache per indirizzo (`data/raw/eventi_geocode.json`). Fuori dal rettangolo di Milano l'evento non si mostra.
+- **Coordinate:** prima i civici del Comune (DS634, `src/civici.py`, solo qualità `civico` o `civico_vicino`), poi la cache per indirizzo (`data/raw/eventi_geocode.json`), poi Nominatim (una richiesta al secondo, al massimo 120 per run). Fuori dal rettangolo di Milano l'evento non si mostra.
 - **Si mostrano solo** titolo, ora, luogo e link alla scheda di Zero, con la fonte citata su ogni evento.
 - **Licenza: attenzione.** I contenuti di Zero sono Creative Commons **BY-NC-ND**: niente usi commerciali. Va bene finché MiNight è gratuita e senza ricavi. Prima di qualunque entrata (affiliazioni, sponsor, commissioni) serve un accordo scritto con Edizioni Zero, oppure si sostituisce la fonte.
-- **Fonti scartate** (ricerca del 10/12/2026): Comune di Milano e YesMilano (nessun feed, YesMilano blocca i client automatici), Eventbrite (ricerca pubblica chiusa dal 2019), Resident Advisor (i termini vietano l'accesso automatico), DICE e Xceed (solo partner), Songkick e Bandsintown (solo partner), 2night (robots.txt). Da valutare: Ticketmaster Discovery API (gratuita con chiave, ha le coordinate, ma copre poco l'Italia).
+- **Fonti scartate** (ricerca del 10/12/2026): Comune di Milano e YesMilano (nessun feed, YesMilano blocca i client automatici), Eventbrite (ricerca pubblica chiusa dal 2019), Resident Advisor (i termini vietano l'accesso automatico), DICE (solo partner; Xceed è passato a "da contattare", vedi sotto), Songkick e Bandsintown (solo partner), 2night (robots.txt). Da valutare: Ticketmaster Discovery API (gratuita con chiave, ha le coordinate, ma copre poco l'Italia).
+
+### Fonti degli eventi: stato e prossimi passi (10/12/2026)
+
+Il risultato della ricerca: nessun ente pubblico (Comune, YesMilano, Regione, inLombardia) pubblica un calendario degli eventi serali di Milano con una licenza aperta. Gli eventi arrivano dai programmi dei locali e dalle piattaforme di biglietti. Per aggiungere una fonte basta una funzione in più che restituisce gli eventi nello stesso formato: la mappa non cambia.
+
+| Fonte | Stato | Formato | Licenza / termini | Note |
+|---|---|---|---|---|
+| Zero.eu | in uso | sitemap + JSON-LD | CC BY-NC-ND | da sostituire o regolare con un accordo prima di avere ricavi |
+| Arci Bellezza, BASE, Alcatraz | in uso | API WordPress | nessuna licenza dichiarata | solo fatti + link; prima di avere ricavi chiedere il permesso ai locali |
+| Santeria, Circolo Magnolia, Fabrique | da aggiungere | API WordPress / RSS / JSON-LD | come sopra | |
+| Ministero della Cultura (SPARQL `dati.cultura.gov.it/sparql`, grafo `mibact/eventi`) | da valutare | Linked Open Data | CC BY 4.0 | circa 100 mostre l'anno a Milano, di solito senza ora |
+| Regione Lombardia, fiere (Socrata `evp6-cunn`) | da valutare | API JSON | CC0 | 64 fiere a Milano nel 2026, con coordinate, senza ora |
+| **Ticketmaster Discovery API** | **in attesa**: Giovanni ha chiesto l'accesso e l'affiliazione Impact (10/12/2026) | API REST, chiave gratuita, 5.000 chiamate/giorno | i termini vietano di "ricavare guadagno" dall'API, salvo l'affiliazione: da chiarire per iscritto | i link d'acquisto diventano affiliati in automatico con l'ID Impact |
+| Xceed (club) | da contattare (support@xceed.me) | API eventi aperta, senza chiave; serve un *channel* | nessun termine pubblicato | ha le coordinate dei locali; affiliazione non trovata |
+| TicketOne, Vivaticket (Awin) | possibile | solo link affiliati, nessun dato | affiliazione | TicketOne €1,10 a biglietto |
+| Fever (Impact) | possibile | solo link | affiliazione | feed solo per i partner con più traffico |
+| Resident Advisor, Facebook, italia.it, YesMilano, inLombardia | scartate | — | termini che lo vietano, nessuna licenza o nessun accesso | |
+
+**Chiavi segrete:** quando arriverà la chiave Ticketmaster, andrà nel file `.env` (escluso da git) come `TICKETMASTER_KEY` e nei segreti di GitHub Actions con lo stesso nome. Il codice la leggerà solo dall'ambiente; senza la chiave, quella fonte si salta.
 
 ## Geocodifica locale con i civici del Comune (dal 10/12/2026)
 
