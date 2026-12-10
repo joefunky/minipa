@@ -37,16 +37,17 @@
 <div id="panel">
   <h1 id="toggle">MiniPa Milano <span class="muted" id="arrow">▲</span></h1>
   <div class="body">
-    <div class="muted">Minimarket aperti la sera e la notte. Sei a Milano? Apri un negozio sulla mappa e dicci se è aperto.</div>
+    <div class="muted">Minimarket aperti la sera e la notte. All'apertura vedi solo i negozi sicuri: togli "solo i sicuri" per vedere anche quelli da verificare e aiutarci a confermarli.</div>
     <label><input type="checkbox" id="fNow"> aperto adesso (orari noti)</label>
-    <label><input type="checkbox" id="fMid" checked> aperto dopo mezzanotte</label>
-    <label><input type="checkbox" id="fSafe"> solo i sicuri (probabili)</label>
+    <label><input type="checkbox" id="fMid"> aperto dopo mezzanotte</label>
+    <label><input type="checkbox" id="fSafe" checked> solo i sicuri</label>
     <label><input type="checkbox" id="fGgl" checked> mostra "da confermare" (segnalati da Google)</label>
     <label><input type="checkbox" id="fNew" checked> mostra anche "da scoprire"</label>
     <label>Municipio <select id="fMun"><option value="">tutti</option></select></label>
     <label>Punteggio minimo: <b id="vMin">30</b><input type="range" id="fMin" min="30" max="100" value="30"></label>
     <label><input type="checkbox" id="fZone"> zone movida</label>
-    <div class="row"><button id="bLoc">📍 Vicino a me</button><button id="bAdd">＋ Nuovo negozio</button></div>
+    <div class="row"><button id="bLoc">📍 Vicino a me</button></div>
+    <div class="row"><button id="bAdd">＋ Segnala nuova attività</button><button id="bClosed">🚫 Segnala attività chiusa</button></div>
     <div class="legend muted"><span style="background:#1a9850;margin-left:0"></span>probabile<span style="background:#f39c12"></span>da verificare<span style="background:#9aa0a6"></span>da scoprire<span style="background:#8e44ad"></span>da confermare<span style="background:transparent;border:3px solid #8e44ad;width:6px;height:6px"></span>segnalato da Google</div>
     <div class="muted" id="count"></div>
     <div class="muted" id="dates"></div>
@@ -88,7 +89,7 @@ function remember(key) { sent[key] = Date.now(); try { localStorage.setItem('min
 function segForm(p, lat, lon) {
   const nuovo = !p;
   const opts = nuovo ? [['nuovo', 'Minimarket aperto la sera']]
-    : [['aperto', '✅ Aperto adesso'], ['chiuso', '❌ Chiuso adesso'], ['minimarket', '🏪 È un minimarket'], ['chiuso_definitivo', 'Chiuso per sempre'], ['non_minimarket', 'Non è un minimarket']];
+    : [['aperto', '✅ Aperto adesso'], ['chiuso', '❌ Chiuso adesso'], ['minimarket', '🏪 È un minimarket'], ['chiuso_definitivo', '🚫 Attività chiusa'], ['non_minimarket', 'Non è un minimarket']];
   const el = document.createElement('div');
   el.className = 'seg';
   el.innerHTML = `<b>${nuovo ? 'Segnala un nuovo negozio qui' : 'Sei lì? Segnala'}</b>
@@ -205,7 +206,10 @@ map.on('locationfound', e => { me?.remove(); me = L.circle(e.latlng, { radius: e
 map.on('locationerror', () => banner('Posizione non disponibile.'));
 
 let adding = false;
-$('bAdd').onclick = () => { adding = true; banner('Tocca la mappa nel punto del negozio.'); };
+$('bAdd').onclick = () => { adding = true; banner('Tocca la mappa nel punto della nuova attività.'); };
+// attività chiusa: mostra tutti i negozi e chiede di toccare quello chiuso (nel riquadro: "Attività chiusa")
+$('bClosed').onclick = () => { $('fSafe').checked = false; $('fNew').checked = true; refresh();
+  banner('Tocca il negozio che ha chiuso e scegli "🚫 Attività chiusa".'); setTimeout(() => banner(''), 6000); };
 map.on('click', e => {
   if (!adding) return;
   adding = false; banner('');
