@@ -35,6 +35,7 @@ CELLA_GRADI = (0.013, 0.009)  # ~1 km in longitudine e latitudine a Milano
 DUOMO = (9.1900, 45.4642)
 MAX_PAGINE = 3
 TETTO_GIORNO, TETTO_MESE = 30, 900
+RINNOVA_GIORNI = 18  # zone più vecchie di così vengono riscaricate (cache Google: max 30 giorni)
 CACHE = RAW / "places"
 USO = RAW / "places_uso.json"
 
@@ -99,10 +100,14 @@ def vai(extra=0):
     CACHE.mkdir(parents=True, exist_ok=True)
     pulisci_cache()
     u, oggi, mese = _uso()
-    fatte = set(u.get("celle_fatte", []))
+    # una zona è "fatta" se il suo file in cache ha meno di RINNOVA_GIORNI: così un'attività giornaliera
+    # rinnova a rotazione le zone più vecchie e i dati non arrivano mai ai 30 giorni di scadenza
+    def fresca(cid):
+        f = CACHE / f"{cid}.json"
+        return f.exists() and datetime.now() - datetime.fromtimestamp(f.stat().st_mtime) < timedelta(days=RINNOVA_GIORNI)
     for ix, iy in celle():
         cid = f"{ix}_{iy}"
-        if cid in fatte:
+        if fresca(cid):
             continue
         rect = {"low": {"latitude": iy * CELLA_GRADI[1], "longitude": ix * CELLA_GRADI[0]},
                 "high": {"latitude": (iy + 1) * CELLA_GRADI[1], "longitude": (ix + 1) * CELLA_GRADI[0]}}
