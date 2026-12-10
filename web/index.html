@@ -101,7 +101,7 @@ const T = {
         tapNew: 'Tocca la mappa nel punto della nuova attività.', tapClosed: 'Tocca il negozio che ha chiuso e scegli "🚫 Attività chiusa".',
         nearest: 'Aperti dopo mezzanotte più vicini', nearestAll: 'Attività più vicine', go: 'Portami lì',
         noLoc: 'Posizione non disponibile: uso il centro della mappa.',
-        days: ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'], closedDay: 'chiuso', count: n => `${n} punti` },
+        giro: 'Aiutaci a verificare', days: ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'], closedDay: 'chiuso', count: n => `${n} punti` },
   en: { notte: '🌙 After midnight', tutte: 'All shops', list: '☰ Nearest', loc: '📍 Near me',
         add: '＋ New shop', closed: '🚫 Shop closed',
         lNotte: 'open after midnight', lGoogle: 'per Google, to be confirmed', lAltro: 'no info yet, tell us',
@@ -118,7 +118,7 @@ const T = {
         tapNew: 'Tap the map where the new shop is.', tapClosed: 'Tap the shop that closed and choose "🚫 Shop closed down".',
         nearest: 'Nearest open after midnight', nearestAll: 'Nearest shops', go: 'Take me there',
         noLoc: 'Location unavailable: using the map centre.',
-        days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], closedDay: 'closed', count: n => `${n} places` },
+        giro: 'Help us check', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], closedDay: 'closed', count: n => `${n} places` },
 };
 let lang = (() => { try { return localStorage.getItem('minipa_lang'); } catch { return null; } })()
   || ((navigator.language || 'it').toLowerCase().startsWith('it') ? 'it' : 'en');
@@ -160,7 +160,7 @@ function refresh() {
   $('legend').innerHTML = `<span class="dot" style="background:${COLOR.notte}"></span>${t('lNotte')}<br>
     <span class="dot" style="background:${COLOR.google}"></span>${t('lGoogle')}` +
     (view === 'tutte' ? `<br><span class="dot" style="background:${COLOR.altro}"></span>${t('lAltro')}` : '') +
-    `<br>${t('count')(vis.length)}`;
+    `<br>${t('count')(vis.length)} · <a href="giro.html">${t('giro')}</a>`;
 }
 
 // ---------- popup e segnalazioni (note OSM #minipa) ----------
@@ -297,6 +297,15 @@ function texts() {
 function placeLegend() { $('legend').style.top = ($('top').getBoundingClientRect().bottom + 6) + 'px'; }
 addEventListener('resize', placeLegend);
 texts();
+
+// link diretto a un negozio: index.html?p=<Codice> (usato dalla pagina "Giro di verifica")
+(() => {
+  const code = new URLSearchParams(location.search).get('p');
+  const m = code && markers.find(x => x.p.Codice === code);
+  if (!m) return;
+  if (m.p.stato === 'altro') { view = 'tutte'; refresh(); }
+  setTimeout(() => { map.setView([m.lat, m.lon], 17, { animate: false }); m.mk.openPopup(); }, 300);
+})();
 </script>
 </body>
 </html>

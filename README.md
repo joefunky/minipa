@@ -80,6 +80,7 @@ Pensata per chi esce la sera e la usa dal telefono: tema notte (default) o giorn
   - 🟣 aperto dopo mezzanotte solo secondo Google, da confermare;
   - ⚪ nessuna notizia.
 - **Pulsanti:** ☰ Più vicini (lista ordinata per distanza, con "Portami lì"), 📍 Vicino a me, ＋ Nuova attività, 🚫 Attività chiusa.
+- **Giro di verifica** (`web/giro.html`, link "Aiutaci a verificare" nella legenda): elenco per quartiere dei negozi notturni non ancora confermati, con link diretto al negozio sulla mappa (`index.html?p=<Codice>`) e "Portami lì". È fatto per essere mandato agli amici a Milano.
 - **Punteggio e fasce** restano nei file di output: servono solo a ordinare e a calibrare.
 
 **Google e termini EEA.** Mostrare "aperto dopo mezzanotte secondo Google" su una mappa non Google è **contrario ai termini EEA di Google Maps Platform**, che con una mappa consentono solo posizione e place_id. È una scelta consapevole di Giovanni (10/12/2026) e il rischio, cioè il blocco dell'account Cloud, è a suo carico. Per tornare indietro basta togliere `g_notte` da `places_match.py`.

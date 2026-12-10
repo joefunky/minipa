@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MiniPa · Giro di verifica</title>
+<meta name="description" content="Negozi aperti dopo mezzanotte a Milano da confermare, quartiere per quartiere.">
+<style>
+  :root { --bg:#121418; --panel:#1c1f26; --line:#2e333d; --fg:#eceff4; --muted:#9aa3b2; --accent:#7aa2ff;
+          --notte:#2ecc71; --google:#b07cff; }
+  html[data-theme="day"] { --bg:#f4f5f7; --panel:#ffffff; --line:#d5d9e0; --fg:#1d1f24; --muted:#5d6573; --accent:#2457d6;
+          --notte:#1e9e57; --google:#8a4fd8; }
+  html, body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.45 system-ui, sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:16px 16px 40px; }
+  h1 { font-size:22px; margin:4px 0 6px; }
+  a { color:var(--accent); }
+  .muted { color:var(--muted); font-size:13px; }
+  .how { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:12px 0 16px; }
+  .how ol { margin:6px 0 0; padding-left:20px; }
+  details { background:var(--panel); border:1px solid var(--line); border-radius:12px; margin:8px 0; }
+  summary { padding:12px 14px; cursor:pointer; font-weight:600; display:flex; justify-content:space-between; }
+  .item { display:flex; gap:10px; align-items:center; padding:10px 14px; border-top:1px solid var(--line); }
+  .item .txt { flex:1; min-width:0; }
+  .item .txt b { display:block; }
+  .dot { width:10px; height:10px; border-radius:50%; flex:none; }
+  .btn { white-space:nowrap; padding:8px 10px; border:1px solid var(--line); border-radius:8px; text-decoration:none; font-size:14px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><a href="./">← Mappa</a><span class="muted" id="tot"></span></div>
+  <h1>Giro di verifica</h1>
+  <div class="muted">Negozi che potrebbero essere aperti dopo mezzanotte ma che nessuno ha ancora confermato.</div>
+  <div class="how">
+    <b>Come aiutare</b>
+    <ol>
+      <li>Scegli il tuo quartiere qui sotto.</li>
+      <li>Passa davanti al negozio <b>dopo le 23</b> (meglio dopo mezzanotte).</li>
+      <li>Tocca <b>Mappa</b>, poi nel riquadro <b>✅ Aperto adesso</b> o <b>❌ Chiuso adesso</b>. Se sai l'ora di chiusura, scrivila.</li>
+    </ol>
+    <div class="muted" style="margin-top:6px">Due conferme di sera rendono il negozio "verde" per tutti. Solo orari e servizi: niente nomi di persone.</div>
+  </div>
+  <div id="list"></div>
+</main>
+<script src="data.js"></script>
+<script>
+let theme = (() => { try { return localStorage.getItem('minipa_theme'); } catch { return null; } })() || 'night';
+document.documentElement.dataset.theme = theme;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// da confermare: aperti dopo mezzanotte secondo Google, o secondo fonti non verificate sul posto
+const items = window.MINIPA.negozi.features
+  .map(f => ({ ...f.properties, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }))
+  .filter(p => p.stato !== 'altro' && !p.verificato);
+const byNil = {};
+items.forEach(p => (byNil[p.NIL || 'Altre zone'] ||= []).push(p));
+const nils = Object.keys(byNil).sort((a, b) => byNil[b].length - byNil[a].length || a.localeCompare(b));
+document.getElementById('tot').textContent = `${items.length} negozi in ${nils.length} quartieri`;
+document.getElementById('list').innerHTML = nils.map(n => `
+  <details><summary><span>${esc(n)}</span><span class="muted">${byNil[n].length}</span></summary>
+  ${byNil[n].sort((a, b) => String(a.indirizzo).localeCompare(String(b.indirizzo))).map(p => `
+    <div class="item"><span class="dot" style="background:var(--${p.stato === 'google' ? 'google' : 'notte'})"></span>
+      <div class="txt"><b>${esc(p.nome || 'Minimarket')}</b>
+        <span class="muted">${esc(p.indirizzo || '')} · ${p.stato === 'google' ? 'secondo Google' : 'da ' + esc((p.fonti_orari || '').trim() || 'fonte aperta')}</span></div>
+      <a class="btn" href="./?p=${encodeURIComponent(p.Codice)}">Mappa</a>
+      <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${p.lat},${p.lon}">Portami lì</a>
+    </div>`).join('')}
+  </details>`).join('');
+</script>
+</body>
+</html>
