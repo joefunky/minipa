@@ -2,7 +2,7 @@
 import json
 import sys
 
-from . import fetch_overture, calibrate, fetch_comune, fetch_osm, fetch_places, ordinanze, score, segnalazioni
+from . import fetch_overture, calibrate, fetch_comune, fetch_osm, fetch_places, notte, ordinanze, score, segnalazioni
 from .common import OUTPUT
 
 
@@ -46,6 +46,11 @@ def main():
     print(json.dumps(stats, indent=2, ensure_ascii=False))
     print("4. calibrazione")
     calibrate.run()
+    print("5. sezioni Ho fame / Ho sete / Mi serve")
+    try:  # facoltative: se qualcosa va storto la mappa dei minimarket esce lo stesso
+        notte.run(refresh)
+    except Exception as e:
+        print(f"  ATTENZIONE sezioni notte non aggiornate: {type(e).__name__}: {e}")
 
 
 if __name__ == "__main__":

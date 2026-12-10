@@ -1,6 +1,6 @@
-# MiniPa Milano — v1
+# MiNight Milano (ex MiniPa) — v1
 
-Mappa dei minimarket indipendenti aperti la sera e la notte a Milano. Parte dai dati aperti e cresce con le segnalazioni di chi è a Milano. La specifica (`HANDOFF_pakibo_milano.md`) resta solo in locale, fuori dal repository.
+Mappa di cosa è aperto la sera e la notte a Milano: minimarket indipendenti, cibo, bar e servizi (sezioni Ho fame / Ho sete / Mi serve). Il nome pubblico è **MiNight** (logo "MiNi", dal 10/12/2026); nel codice restano il tag `#minipa` delle note OSM e le chiavi `minipa_*` del telefono. Parte dai dati aperti e cresce con le segnalazioni di chi è a Milano. La specifica (`HANDOFF_pakibo_milano.md`) resta solo in locale, fuori dal repository.
 
 **Cartella:** il progetto sta nella radice di `20261121_MINIPA/`, senza la sottocartella `minipa/`, perché la cartella è dedicata solo a questo.
 
@@ -28,6 +28,9 @@ Poi apri `web/index.html` con doppio clic. Non serve nessuna build. Serve la con
 | L. DS250 artigiani alimentari, DS251 panificatori (Comune di Milano) | solo informazione (`artigiano_stesso_civico`): non entra nel punteggio, troppi falsi positivi nei palazzi con molti negozi | CC BY 4.0 | 03/12/2026 |
 | J. Guide sul web (`data/manual/fonti_web.csv`, compilato a mano) | la guida [ZERO "I minimarket notturni"](https://zero.eu/it/guide/i-minimarket-notturni/) (14 negozi), più 28 negozi trovati il 10/12/2026 su guide, blog e directory pubbliche (esclusi Google, Apple Maps e social; niente link con nomi di persone). I negozi citati che non troviamo nei nostri dati entrano come record `WEB:n` | si usano solo indirizzo e ora di chiusura, con link alla fonte | guida del 28/11/2019: prova datata, quindi blocco orari al massimo 0,5 |
 | E. Google Places (API New, Text Search) | solo sul PC: zone da ~1 km dal centro verso l'esterno, 30 richieste/giorno (tetto Google + tetto interno 900/mese), costo 0 € | termini Google Maps Platform EEA | cache locale max 30 giorni |
+| M. DS501 farmacie, DS690 rivendite tabacchi (con il campo "distributore automatico"), DS502 fontanelle, DS630 servizi igienici (Comune di Milano) | sezioni Ho sete / Mi serve | CC BY 4.0 / CC0 | DS690 riferito al 2023, DS630 a marzo 2024 |
+| N. MIMIT, anagrafica degli impianti di carburante | sezione Mi serve | IODL 2.0 | estrazione giornaliera |
+| O. OpenStreetMap (Overpass), seconda query: cibo, bar, farmacie, bancomat, carburanti, distributori, bagni, DAE, taxi, BikeMi… | sezioni notte, con gli `opening_hours` | ODbL | a ogni run |
 | F, G, H (Open Wifi, Mapillary, storico DS49) | non usate nella v1 | — | — |
 
 La data di download e l'URL di ogni fonte sono nei file `data/raw/*.meta.json`.
@@ -70,20 +73,55 @@ Punteggio = 35·identikit + 25·contesto + 40·orari. Ogni blocco vale da 0 a 1.
 
 ## La mappa (dal 10/12/2026)
 
-Pensata per chi esce la sera e la usa dal telefono: tema notte (default) o giorno con il pulsante ☀️/🌙, italiano e inglese (scelti dalla lingua del telefono, con un pulsante per cambiare). Le scelte restano salvate sul telefono.
+Pensata per chi esce la sera e la usa dal telefono. Stile "Linea notturna" (dal 10/12/2026): font Instrument Sans, grafite, i posti come fermate di una linea, niente emoji. Tema notte (default) o giorno, italiano e inglese (scelti dalla lingua del telefono, con un pulsante per cambiare). Le scelte restano salvate sul telefono.
 
-- **Due viste:**
-  - **🌙 Dopo mezzanotte** (quella di default);
-  - **Tutte le attività**: circa 3.000 punti, cioè misti fino a 100 m², alimentari con un indizio da minimarket e negozi trovati da altre fonti. Serve a segnalare i negozi di cui non sappiamo nulla.
-- **Tre colori:**
-  - 🟢 aperto dopo mezzanotte secondo segnalazioni, OSM o guide web;
-  - 🟣 aperto dopo mezzanotte solo secondo Google, da confermare;
-  - ⚪ nessuna notizia.
-- **Pulsanti:** ☰ Più vicini (lista ordinata per distanza, con "Portami lì"), 📍 Vicino a me, ＋ Nuova attività, 🚫 Attività chiusa.
-- **Giro di verifica** (`web/giro.html`, link "Aiutaci a verificare" nella legenda): elenco per quartiere dei negozi notturni non ancora confermati, con link diretto al negozio sulla mappa (`index.html?p=<Codice>`) e "Portami lì". È fatto per essere mandato agli amici a Milano.
+- **Tre sezioni** in alto, grandi e con icona disegnata: Ho fame, Ho sete, Mi serve (vedi "Sezioni Ho fame / Ho sete / Mi serve"). All'apertura: Ho fame con il filtro Minimarket, l'obiettivo principale.
+- **Filtri per categoria** sotto la barra oraria: una riga di pulsanti che scorre di lato, con i conteggi (Tutto, Minimarket, Kebab…).
+- **Pannello "Prossime fermate"** in basso, al posto della legenda: i posti più vicini (a te o al centro della mappa) sulla linea, con la distanza, "chiude tra X min" o "aperto fino alle" e il pulsante Altre / Meno. Con una scheda aperta il pannello si abbassa.
+- **Tre viste:**
+  - **Aperti ora** (quella di default): orari di oggi, compresi quelli che passano la mezzanotte. Senza orari si stima: i negozi notturni sono aperti dalle 8 fino alla chiusura nota (o alle 00:30 per i punti Google) e si scrive "probabilmente aperto"; le categorie "di solito disponibili" contano come aperte. Si aggiorna ogni 5 minuti;
+  - **Dopo le 24:** aperti dopo mezzanotte in almeno un giorno della settimana;
+  - **Tutte**: circa 3.000 minimarket possibili (misti fino a 100 m², alimentari con un indizio da minimarket, negozi trovati da altre fonti) più tutti i posti delle sezioni. Serve a segnalare quello di cui non sappiamo nulla.
+- **Quattro colori** (anelli delle fermate):
+  - rosso: aperto dopo mezzanotte secondo segnalazioni, OSM o guide web;
+  - giallo: aperto dopo mezzanotte solo secondo Google, da confermare;
+  - verde: di solito disponibile anche di notte (fontanelle, bancomat, taxi…), solo nelle sezioni;
+  - grigio: nessuna notizia.
+- **In "Mi serve" il colore dice la categoria:** verde farmacia, verde con bordo verde scuro farmacia con distributore automatico notturno, arancio sigarette (distributori e tabaccherie), blu mobilità (BikeMi, taxi, carburante), rosso emergenze (pronto soccorso, polizia, defibrillatori), grigio chiaro bancomat. Le stazioni BikeMi mostrano bici e posti liberi in tempo reale dal feed GBFS pubblico (`gbfs.urbansharing.com/bikemi.com`, licenza NLOD 2.0, header `Client-Identifier`).
+- **Pulsanti:** Segnala (menu: nuova attività / un posto ha chiuso), pulsante posizione sulla mappa, "Portami lì" su ogni fermata.
+- **Giro di verifica** (`web/giro.html`, stesso stile, link "Aiutaci a verificare" nel pannello): elenco per quartiere dei negozi notturni non ancora confermati, con link diretto al negozio sulla mappa (`index.html?p=<Codice>`) e "Portami lì". È fatto per essere mandato agli amici a Milano.
 - **Punteggio e fasce** restano nei file di output: servono solo a ordinare e a calibrare.
 
 **Google e termini EEA.** Mostrare "aperto dopo mezzanotte secondo Google" su una mappa non Google è **contrario ai termini EEA di Google Maps Platform**, che con una mappa consentono solo posizione e place_id. È una scelta consapevole di Giovanni (10/12/2026) e il rischio, cioè il blocco dell'account Cloud, è a suo carico. Per tornare indietro basta togliere `g_notte` da `places_match.py`.
+
+## Sezioni Ho fame / Ho sete / Mi serve (dal 10/12/2026)
+
+`src/notte.py` (passo 5 di `src.run`) costruisce i posti che non sono minimarket e li scrive in `web/notte.js`. Se qualcosa va storto, la mappa dei minimarket esce lo stesso.
+
+- **Sezioni:**
+  - **Ho fame:** minimarket, kebab, pizza al taglio, fast food e panini, gastronomie, panetterie, pizzerie, ristoranti, gelaterie, distributori di cibo, supermercati;
+  - **Ho sete:** minimarket, bar e pub, locali notturni, enoteche, fontanelle;
+  - **Mi serve:** farmacie (con link a [Farmacia Aperta](https://www.farmacia-aperta.eu) per i turni), pronto soccorso, defibrillatori, bancomat, distributori di sigarette, tabaccherie, carburanti, bagni pubblici, taxi, BikeMi, polizia.
+  - I minimarket restano quelli della pipeline principale: compaiono sia in Ho fame sia in Ho sete.
+- **Unione delle fonti:** l'ordine è fonti ufficiali (M, N), OSM, Comune (DS250, DS58, DS59, DS251, DS252), Overture, segnalazioni.
+  - Due punti della **stessa categoria** a meno di 40 m, da **fonti diverse**, sono lo stesso posto: si tiene il primo e gli si aggiungono orari, nome e link OSM degli altri.
+  - Overture si taglia sul confine del comune (`data/manual/milano_confine.geojson`, relazione OSM 44915).
+- **Codici stabili:** `N-<sigla fonte>-<id>`. Le sigle sono `o` OSM, `v` Overture, `m` MIMIT, `s` segnalazione, `c501` Comune DS501, ecc. Servono per le segnalazioni.
+- **Tre stati:**
+  - **rosso:** aperto dopo mezzanotte secondo gli `opening_hours` OSM o una segnalazione (due condizioni: aperto visto dopo le 22 e chiusura dopo le 24, senza segnalazioni "chiuso" di notte);
+  - **verde, "di solito disponibile anche di notte":** categorie aperte di notte per natura (fontanelle, bancomat, distributori di sigarette, carburanti self-service, taxi, BikeMi, pronto soccorso). È un'ipotesi, da confermare;
+  - **grigio:** nessuna notizia (vista "Tutte le attività").
+- **Nomi sulla mappa:** niente nomi per farmacie, tabaccherie, distributori di sigarette, bagni, fontanelle e DAE, dove il nome è spesso una ragione sociale o il nome del titolare. Per gli altri il nome si mostra se non ha forme societarie (stesso filtro `_LEGAL` dei minimarket). I nomi Overture presi solo da BrightQuery non si usano.
+- **Segnalazioni:**
+  - sui punti delle sezioni: aperto adesso, chiuso adesso, non c'è più, con `codice: N-...`; sulle farmacie anche "ha un distributore aperto di notte" (esito `distributore`);
+  - un posto nuovo si segnala scegliendo il tipo. Minimarket dà esito `nuovo`, come prima; un'altra categoria dà esito `nuovo_altro` con la riga `categoria: <nome>`, e il posto entra nella sezione giusta.
+- **Farmacie con distributore notturno:** un distributore automatico OSM di farmaci o preservativi entro 25 m dalla farmacia, oppure una segnalazione con esito `distributore` (27 farmacie al 10/12/2026). In `notte.js` è l'ultimo campo di ogni punto (flag 1).
+- **Monopattini:** non ancora. A Milano solo Bird pubblica un feed GBFS aggiornato, ma senza CORS: il browser non può leggerlo, servirebbe un proxy.
+- **Uscite:** `data/output/notte_milano.csv` (tutti i punti, con le fonti) e `notte_riepilogo.csv` (conteggi per categoria).
+- **Il limite è l'orario.** Primo run (10/12/2026): 19.225 punti, solo 481 aperti dopo mezzanotte secondo i dati, e 2.551 "di solito disponibili".
+  - I turni notturni delle farmacie non sono dati aperti in Lombardia: li ha solo Farmacia Aperta di Federfarma. Il Friuli Venezia Giulia invece li pubblica ([dataset](https://www.dati.friuliveneziagiulia.it/d/jbxd-m6xe)).
+  - Bancomat e posteggi taxi hanno solo OSM come fonte.
+- **Licenza:** la lista contiene dati OSM, quindi se la si distribuisce come database va condivisa con licenza ODbL.
 
 ## Segnalazioni (note OpenStreetMap)
 
@@ -168,8 +206,8 @@ Il file `data/manual/zone_movida.csv` descrive ogni zona con un cerchio (centro 
 ## Struttura
 
 ```
-src/  fetch_comune.py  fetch_osm.py  fetch_places.py (disattivato)  ordinanze.py
+src/  fetch_comune.py  fetch_osm.py  fetch_places.py (disattivato)  ordinanze.py  notte.py (sezioni)
       match.py  features.py  oh.py (parser opening_hours)  score.py  calibrate.py  run.py
 data/ raw/  interim/  manual/zone_movida.csv  ground_truth.csv  output/
-web/  index.html  data.js
+web/  index.html  data.js  notte.js  giro.html
 ```

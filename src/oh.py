@@ -35,8 +35,10 @@ def parse(s):
     if s in ("24/7", "Mo-Su 00:00-24:00", "00:00-24:00"):
         return [[[0, 1440]] for _ in range(7)]
     week = [None] * 7
-    rules = [r for chunk in s.split(";") for r in _SPLIT.split(chunk)]
-    for rule in rules:
+    # ";" separa regole che sovrascrivono; "," prima di un giorno è una regola aggiuntiva che si somma
+    # ("Mo-Sa 08:30-13:30, Mo-Sa 15:30-19:30" = mattina E pomeriggio)
+    rules = [(r, i > 0) for chunk in s.split(";") for i, r in enumerate(_SPLIT.split(chunk))]
+    for rule, extra in rules:
         rule = rule.strip()
         if not rule or re.search(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|week)\b", rule):
             continue
@@ -60,7 +62,8 @@ def parse(s):
             ivs = [[0, 1440]]
         if ivs:
             for d in days:
-                week[d] = ivs  # in OSM una regola successiva sovrascrive la precedente
+                # in OSM una regola successiva sovrascrive la precedente, tranne quelle aggiuntive (",")
+                week[d] = (week[d] or []) + ivs if extra else ivs
     if all(w is None for w in week):
         return None
     return [w or [] for w in week]

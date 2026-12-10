@@ -3,43 +3,69 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MiniPa · Giro di verifica</title>
+<title>MiNight · Giro di verifica</title>
 <meta name="description" content="Negozi aperti dopo mezzanotte a Milano da confermare, quartiere per quartiere.">
+<meta name="theme-color" content="#1d1f21">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
 <style>
-  :root { --bg:#121418; --panel:#1c1f26; --line:#2e333d; --fg:#eceff4; --muted:#9aa3b2; --accent:#7aa2ff;
-          --notte:#2ecc71; --google:#b07cff; }
-  html[data-theme="day"] { --bg:#f4f5f7; --panel:#ffffff; --line:#d5d9e0; --fg:#1d1f24; --muted:#5d6573; --accent:#2457d6;
-          --notte:#1e9e57; --google:#8a4fd8; }
-  html, body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.45 system-ui, sans-serif; }
-  main { max-width:720px; margin:0 auto; padding:16px 16px 40px; }
-  h1 { font-size:22px; margin:4px 0 6px; }
-  a { color:var(--accent); }
-  .muted { color:var(--muted); font-size:13px; }
-  .how { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:12px 0 16px; }
-  .how ol { margin:6px 0 0; padding-left:20px; }
-  details { background:var(--panel); border:1px solid var(--line); border-radius:12px; margin:8px 0; }
-  summary { padding:12px 14px; cursor:pointer; font-weight:600; display:flex; justify-content:space-between; }
-  .item { display:flex; gap:10px; align-items:center; padding:10px 14px; border-top:1px solid var(--line); }
-  .item .txt { flex:1; min-width:0; }
-  .item .txt b { display:block; }
-  .dot { width:10px; height:10px; border-radius:50%; flex:none; }
-  .btn { white-space:nowrap; padding:8px 10px; border:1px solid var(--line); border-radius:8px; text-decoration:none; font-size:14px; }
-  .top { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+  /* Stile "Linea notturna", come la mappa: ogni quartiere è una linea, ogni negozio una fermata */
+  :root { --bg:#1d1f21; --panel:#26292c; --ink:#f5f5f2; --muted:#a3a59f; --line:#3a3d41; --stop:#ffffff; --red:#e2231a; --yellow:#f2b600; }
+  html[data-theme="day"] { --bg:#ffffff; --panel:#f1f1ee; --ink:#1d1f21; --muted:#5e605c; --line:#dcdcd6; --yellow:#d9a100; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 "Instrument Sans", system-ui, sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:max(14px, env(safe-area-inset-top)) 16px 48px; }
+  a { color:inherit; }
+  .top { display:flex; align-items:center; gap:10px; min-height:44px; }
+  .top a { font-weight:600; text-decoration:none; display:flex; align-items:center; gap:8px; }
+  .logo { height:34px; padding:0 6px; background:var(--ink); color:var(--bg); display:grid; place-items:center; font-weight:700; font-size:15px; font-stretch:75%; }
+  .top .muted { margin-left:auto; }
+  h1 { font-size:clamp(34px, 8vw, 46px); line-height:1.05; letter-spacing:-.02em; font-stretch:82%; margin:18px 0 8px; }
+  .muted { color:var(--muted); font-size:14px; }
+  .how { margin:20px 0 26px; padding:16px 0; border-block:1.5px solid var(--line); }
+  .how b.h { display:block; margin-bottom:8px; }
+  .how ol { margin:0; padding-left:22px; }
+  .how li { margin-bottom:6px; }
+  .how li::marker { font-weight:700; color:var(--red); }
+  details { border-top:1.5px solid var(--line); }
+  details:last-child { border-bottom:1.5px solid var(--line); }
+  summary { list-style:none; display:flex; align-items:center; gap:12px; min-height:56px; cursor:pointer; font-weight:700; font-size:17px; font-stretch:88%; }
+  summary::-webkit-details-marker { display:none; }
+  summary .n { margin-left:auto; min-width:34px; height:28px; display:grid; place-items:center; background:var(--red); color:#fff; font-size:14px; border-radius:3px; padding:0 6px; }
+  summary .chev { width:12px; height:12px; border-right:2.5px solid var(--muted); border-bottom:2.5px solid var(--muted); transform:rotate(45deg); margin:0 4px 4px 0; transition:transform .2s; }
+  details[open] summary .chev { transform:rotate(-135deg); margin-bottom:-4px; }
+  .st { display:grid; grid-template-columns:24px minmax(0,1fr) auto; gap:0 10px; align-items:center; min-height:60px; position:relative; }
+  .st::before { content:""; position:absolute; left:8px; top:0; bottom:0; width:8px; background:var(--red); }
+  .st:first-of-type::before { top:50%; }
+  .st:last-child::before { bottom:50%; }
+  .k { width:24px; height:24px; border-radius:50%; background:var(--stop); border:5px solid var(--red); position:relative; z-index:1; }
+  .k.google { border-color:var(--yellow); }
+  .st .t { min-width:0; padding:8px 0; }
+  .st .t b { display:block; font-size:15px; line-height:1.25; }
+  .st .t small { display:block; font-size:13px; color:var(--muted); }
+  .acts { display:flex; gap:6px; }
+  .btn { min-height:44px; display:grid; place-items:center; padding:0 12px; border-radius:4px; text-decoration:none; font-weight:600; font-size:14px; white-space:nowrap; }
+  .btn.map { background:var(--ink); color:var(--bg); }
+  .btn.go { border:1.5px solid var(--line); }
+  .list { padding-bottom:10px; }
+  @media (max-width:420px) { .st { grid-template-columns:24px minmax(0,1fr); } .acts { grid-column:2; padding-bottom:10px; } }
+  :focus-visible { outline:2px solid var(--yellow); outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce) { summary .chev { transition:none; } }
 </style>
 </head>
 <body>
 <main>
-  <div class="top"><a href="./">← Mappa</a><span class="muted" id="tot"></span></div>
+  <div class="top"><a href="./"><span class="logo">MiNi</span>Mappa</a><span class="muted" id="tot"></span></div>
   <h1>Giro di verifica</h1>
-  <div class="muted">Negozi che potrebbero essere aperti dopo mezzanotte ma che nessuno ha ancora confermato.</div>
+  <div class="muted">Negozi che potrebbero essere aperti dopo mezzanotte, ma che nessuno ha ancora confermato.</div>
   <div class="how">
-    <b>Come aiutare</b>
+    <b class="h">Come aiutare</b>
     <ol>
       <li>Scegli il tuo quartiere qui sotto.</li>
-      <li>Passa davanti al negozio <b>dopo le 23</b> (meglio dopo mezzanotte).</li>
-      <li>Tocca <b>Mappa</b>, poi nel riquadro <b>✅ Aperto adesso</b> o <b>❌ Chiuso adesso</b>. Se sai l'ora di chiusura, scrivila.</li>
+      <li>Passa davanti al negozio <b>dopo le 23</b>, meglio dopo mezzanotte.</li>
+      <li>Tocca <b>Mappa</b>, poi <b>Aperto adesso</b> o <b>Chiuso adesso</b>. Se sai l'ora di chiusura, scrivila.</li>
     </ol>
-    <div class="muted" style="margin-top:6px">Due conferme di sera rendono il negozio "verde" per tutti. Solo orari e servizi: niente nomi di persone.</div>
+    <div class="muted" style="margin-top:8px">Due conferme di sera rendono il negozio confermato per tutti. Solo orari e servizi, niente nomi di persone.</div>
   </div>
   <div id="list"></div>
 </main>
@@ -56,15 +82,16 @@ const byNil = {};
 items.forEach(p => (byNil[p.NIL || 'Altre zone'] ||= []).push(p));
 const nils = Object.keys(byNil).sort((a, b) => byNil[b].length - byNil[a].length || a.localeCompare(b));
 document.getElementById('tot').textContent = `${items.length} negozi in ${nils.length} quartieri`;
+const cap = s => s.toLowerCase().replace(/(^|[\s\-'(/])\p{L}/gu, m => m.toUpperCase());
 document.getElementById('list').innerHTML = nils.map(n => `
-  <details><summary><span>${esc(n)}</span><span class="muted">${byNil[n].length}</span></summary>
-  ${byNil[n].sort((a, b) => String(a.indirizzo).localeCompare(String(b.indirizzo))).map(p => `
-    <div class="item"><span class="dot" style="background:var(--${p.stato === 'google' ? 'google' : 'notte'})"></span>
-      <div class="txt"><b>${esc(p.nome || 'Minimarket')}</b>
-        <span class="muted">${esc(p.indirizzo || '')} · ${p.stato === 'google' ? 'secondo Google' : 'da ' + esc((p.fonti_orari || '').trim() || 'fonte aperta')}</span></div>
-      <a class="btn" href="./?p=${encodeURIComponent(p.Codice)}">Mappa</a>
-      <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${p.lat},${p.lon}">Portami lì</a>
-    </div>`).join('')}
+  <details><summary><span class="chev"></span><span>${esc(cap(n))}</span><span class="n">${byNil[n].length}</span></summary>
+  <div class="list">${byNil[n].sort((a, b) => String(a.indirizzo).localeCompare(String(b.indirizzo))).map(p => `
+    <div class="st"><span class="k ${p.stato === 'google' ? 'google' : ''}"></span>
+      <div class="t"><b>${esc(p.nome || 'Minimarket')} · ${esc(p.indirizzo || '')}</b>
+        <small>${p.stato === 'google' ? 'secondo Google' : 'da ' + esc((p.fonti_orari || '').trim() || 'fonte aperta')}${p.chiusura_max ? ' · fino alle ' + esc(p.chiusura_max) : ''}</small></div>
+      <div class="acts"><a class="btn map" href="./?p=${encodeURIComponent(p.Codice)}">Mappa</a>
+      <a class="btn go" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${p.lat},${p.lon}">Portami lì</a></div>
+    </div>`).join('')}</div>
   </details>`).join('');
 </script>
 </body>

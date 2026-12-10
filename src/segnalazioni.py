@@ -3,11 +3,13 @@
 La mappa web crea una nota anonima con un testo strutturato, per esempio:
 
     #minipa segnalazione
-    esito: aperto            (aperto | chiuso | minimarket | chiuso_definitivo | non_minimarket | nuovo)
+    esito: aperto            (aperto | chiuso | minimarket | chiuso_definitivo | non_minimarket | nuovo | nuovo_altro
+                              | distributore: farmacia con distributore automatico notturno, vedi notte.py)
     visto_il: 2026-11-22T01:30
     chiude_alle: 02:00       (facoltativo)
     negozio: Minimarket, Via Esempio 3
-    codice: C-EV/123         (assente per "nuovo")
+    codice: C-EV/123         (assente per "nuovo"; N-... per i punti delle sezioni notte, vedi notte.py)
+    categoria: Kebab         (solo per "nuovo_altro": un posto nuovo che non è un minimarket)
 
 Qui le rileggiamo, le trasformiamo in prove per il punteggio e in ground truth (§5).
 """
@@ -40,7 +42,7 @@ def fetch(refresh=False):
 
 def load():
     f = RAW / "segnalazioni_osm.json"
-    cols = ["note_id", "lon", "lat", "esito", "visto_il", "chiude_alle", "codice", "negozio"]
+    cols = ["note_id", "lon", "lat", "esito", "visto_il", "chiude_alle", "codice", "negozio", "categoria"]
     if not f.exists():
         return pd.DataFrame(columns=cols)
     rows = []
@@ -56,7 +58,7 @@ def load():
         rows.append({"note_id": ft["properties"]["id"], "lon": lon, "lat": lat,
                      "esito": kv.get("esito", "").lower(), "visto_il": kv.get("visto_il", first.get("date", "")[:16]),
                      "chiude_alle": kv.get("chiude_alle", ""), "codice": kv.get("codice", ""),
-                     "negozio": kv.get("negozio", "")})
+                     "negozio": kv.get("negozio", ""), "categoria": kv.get("categoria", "")})
     return pd.DataFrame(rows, columns=cols)
 
 
