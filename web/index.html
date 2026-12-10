@@ -196,7 +196,7 @@ const D = window.MINIPA, N = window.NOTTE || { cats: [], punti: [] }, $ = id => 
 // ---------- testi IT / EN ----------
 const T = {
   it: { stasera: 'Eventi stasera', evTitle: 'Stasera a Milano', evAt: x => `ore ${x}`, evAll: 'tutto il giorno', evUntil: x => `fino al ${x}`,
-        evPage: 'Scheda dell\'evento su Zero', evSrc: 'Eventi da Zero.eu (CC BY-NC-ND)', evNone: 'Nessun evento stasera nei dati.', evKey: 'evento stasera',
+        evPage: 'Scheda dell\'evento', evSrc: 'Fonte', evNone: 'Nessun evento stasera nei dati.', evKey: 'evento stasera',
         ora: 'Aperti ora', notte: 'Dopo le 24', tutte: 'Tutte', rep: 'Segnala',
         fame: 'Ho fame', sete: 'Ho sete', serve: 'Mi serve',
         lNotte: 'aperto dopo mezzanotte', lGoogle: 'secondo Google, da confermare', lSempre: 'di solito disponibile anche di notte',
@@ -227,7 +227,7 @@ const T = {
         bikes: (b, d) => `Adesso: ${b} bici, ${d} posti liberi`,
         distrib: 'Ha un distributore aperto di notte', distribYes: 'Distributore automatico aperto di notte' },
   en: { stasera: 'Tonight\'s events', evTitle: 'Tonight in Milan', evAt: x => `at ${x}`, evAll: 'all day', evUntil: x => `until ${x}`,
-        evPage: 'Event page on Zero', evSrc: 'Events from Zero.eu (CC BY-NC-ND)', evNone: 'No events tonight in our data.', evKey: 'event tonight',
+        evPage: 'Event page', evSrc: 'Source', evNone: 'No events tonight in our data.', evKey: 'event tonight',
         ora: 'Open now', notte: 'After 12', tutte: 'All', rep: 'Report',
         fame: 'Hungry', sete: 'Thirsty', serve: 'I need',
         lNotte: 'open after midnight', lGoogle: 'per Google, to be confirmed', lSempre: 'usually available at night too',
@@ -315,7 +315,7 @@ function chiusura(p) {
 // ---------- mappa ----------
 const map = L.map('map', { preferCanvas: true, zoomControl: false }).setView([45.4642, 9.19], 14);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
-  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://dati.comune.milano.it">Comune di Milano</a> (CC BY 4.0) · Overture Maps · MIMIT (IODL 2.0) · BikeMi (NLOD 2.0) · eventi: <a href="https://zero.eu">Zero.eu</a> · orari: OSM, guide web, Google' }).addTo(map);
+  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://dati.comune.milano.it">Comune di Milano</a> (CC BY 4.0) · Overture Maps · MIMIT (IODL 2.0) · BikeMi (NLOD 2.0) · eventi: <a href="https://zero.eu">Zero.eu</a> e locali · orari: OSM, guide web, Google' }).addTo(map);
 
 // tre sezioni: i minimarket stanno in "Ho fame" e in "Ho sete"; gli altri posti vengono da notte.js
 const SEZ_OF = { Minimarket: ['fame', 'sete'] };
@@ -406,7 +406,7 @@ function popupE(e) {
   el.innerHTML = `<h3>${esc(e.t)}</h3><div class="muted">${esc(e.l)}${e.v ? ' · ' + esc(e.v) : ''}</div>
     <div class="stato"><i class="evk" style="width:12px;height:12px;background:var(--ev);transform:rotate(45deg);display:inline-block"></i>${esc(evTime(e))}</div>
     <div class="links"><a target="_blank" rel="noopener" href="${esc(e.u)}">${t('evPage')}</a> · ${goLink(e.lat, e.lon)}</div>
-    <div class="muted" style="margin-top:6px">${t('evSrc')}</div>`;
+    <div class="muted" style="margin-top:6px">${t('evSrc')}: ${esc(e.s || 'Zero.eu')}${(e.s || 'Zero.eu') === 'Zero.eu' ? ' (CC BY-NC-ND)' : ''}</div>`;
   return el;
 }
 EV.forEach(e => { e.mk = L.marker([e.lat, e.lon], { icon: EVICON, zIndexOffset: 1000 }).bindPopup(() => popupE(e), POPUP); });

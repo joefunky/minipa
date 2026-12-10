@@ -16,6 +16,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45   # se una fonte si pianta, il run si ferma invece di restare appeso per ore
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,7 +30,7 @@ jobs:
           path: data/raw
           key: raw-${{ github.run_id }}
           restore-keys: raw-
-      - run: python -m src.run --refresh
+      - run: python -u -m src.run --refresh   # -u: righe del log subito visibili
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

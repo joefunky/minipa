@@ -127,6 +127,8 @@ Pensata per chi esce la sera e la usa dal telefono. Stile "Linea notturna" (dal 
 
 ## Eventi della serata (overlay "Stasera")
 
+**Programmi dei locali** (`LOCALI` in `src/eventi.py`): Arci Bellezza e BASE Milano (API "The Events Calendar", `/wp-json/tribe/events/v1/events`) e Alcatraz (`/wp-json/wp/v2/events`, campi `acf.date` e `acf.starts_at`). Solo eventi dalle 18 in poi; posizione fissa del locale dai civici del Comune. Nessun locale dichiara una licenza: si prendono solo titolo, data, ora, luogo e link alla pagina del locale, che compare come fonte nella scheda. Se Zero ha lo stesso spettacolo (entro 200 m, stesso giorno, un titolo contiene l'altro) resta quello del locale, che ha l'ora giusta. Da aggiungere: Santeria (l'API non risponde al nostro script), Magnolia (RSS + JSON-LD), Fabrique (JSON-LD).
+
 `src/eventi.py` (passo 6 di `src.run`, facoltativo come il 5) scrive `web/eventi.js`. Sulla mappa il pulsante rosa **Stasera** mostra gli eventi della serata come rombi e li elenca nel pannello in basso, per distanza, con l'ora. Fino alle 5 del mattino vale la sera prima.
 
 - **Fonte:** [Zero.eu](https://zero.eu). Non ha un'API: si leggono le sitemap mensili degli eventi (le ultime 3), si tengono le pagine milanesi e da ogni pagina il blocco JSON-LD `Event`, una richiesta al secondo. robots.txt vieta solo gli URL con parametri. Le pagine lette restano in cache (`data/raw/eventi_zero.json`): ogni notte si scaricano solo le nuove.
