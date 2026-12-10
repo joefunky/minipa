@@ -17,8 +17,10 @@ WEIGHTS = {"b_identikit": 35, "b_contesto": 25, "b_orari": 40}  # ricalibrare co
 CHAIN_CAP = 39  # le catene non sono MiniPa: restano nel dataset, fuori dalla mappa
 
 
-def load_ds(name):
-    d = pd.read_csv(RAW / f"{name}.csv", sep=";", dtype=str)
+def load_ds(name, opzionale=False):
+    if opzionale and not (RAW / f"{name}.csv").exists():
+        return None
+    d = pd.read_csv(RAW / f"{name}.csv", sep=";", dtype=str, encoding_errors="replace")
     d["lon"] = pd.to_numeric(d.LONG_X_4326, errors="coerce")
     d["lat"] = pd.to_numeric(d.LAT_Y_4326, errors="coerce")
     return d.dropna(subset=["lon", "lat"]).reset_index(drop=True)
@@ -66,9 +68,15 @@ def build():
         shops = pd.concat([shops, nuovi], ignore_index=True)
         pre = pd.concat([pre, pd.Series(True, index=range(len(nuovi)))], ignore_index=True)
 
+    pe59, spett = load_ds("ds59", True), load_ds("ds252", True)
+    art = [load_ds(n, True) for n in ("ds250", "ds251")]
+    shops["artigiano_stesso_civico"] = F.stesso_civico(shops, *art)
     shops["b_identikit"], shops["catena"] = F.block_identikit(shops)
-    shops["n_pe_200m"] = F.pe_counts(shops, pe)
-    shops["b_contesto"], shops["zona_movida"] = F.block_contesto(shops, shops.n_pe_200m)
+    pe_all = pd.concat([pe, pe59]) if pe59 is not None else pe
+    shops["n_pe_200m"] = F.pe_counts(shops, pe_all)
+    n_sp = F.count_within(shops, spett, 300)
+    shops["n_spettacolo_300m"] = n_sp if n_sp is not None else 0
+    shops["b_contesto"], shops["zona_movida"] = F.block_contesto(shops, shops.n_pe_200m, n_sp)
     shops["b_orari"], weeks, cmax, shops["dopo_mezzanotte"], shops["h24"] = F.block_orari(shops)
     shops["chiusura_max"] = cmax.map(lambda v: oh.fmt(int(v)) if pd.notna(v) else "")
     shops["fonti_orari"] = np.where(cmax.notna(), "OSM", "")
@@ -150,7 +158,7 @@ def _area(df, shops, lon, lat):
 COLS = ["Codice", "insegna", "indirizzo", "CAP", "MUNICIPIO", "NIL", "lat", "lon", "settore",
         "superficie_vendita", "codice_ateco", "score", "fascia", "b_identikit", "b_contesto", "b_orari",
         "catena", "candidato", "chiusura_max", "dopo_mezzanotte", "h24", "fonti_orari", "n_pe_200m",
-        "zona_movida", "osm_id", "osm_shop", "osm_name", "osm_opening_hours", "match_tipo", "match_dist_m", "segnalazioni", "ov_nome", "ov_categoria", "ov_stato", "ov_match", "fonte_web", "google_link"]
+        "zona_movida", "osm_id", "osm_shop", "osm_name", "osm_opening_hours", "match_tipo", "match_dist_m", "segnalazioni", "ov_nome", "ov_categoria", "ov_stato", "ov_match", "fonte_web", "google_link", "n_spettacolo_300m", "artigiano_stesso_civico"]
 
 
 _LEGAL = re.compile(r"\b(?:s\.?\s?r\.?\s?l|s\.?\s?n\.?\s?c|s\.?\s?a\.?\s?s|s\.?\s?p\.?\s?a|soc|ditta|"

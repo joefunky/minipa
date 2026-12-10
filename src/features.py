@@ -28,8 +28,9 @@ def is_chain(*names):
 
 
 def settore(s):
-    s = (s if isinstance(s, str) else "").lower().replace(" ", "")
-    if s.startswith("alimentarenon") or s == "misto":
+    # formati visti: "AlimentareNon Alimentare" (ago 2026), "alimentare,non alimentare" (dic 2026)
+    s = "".join(ch for ch in (s if isinstance(s, str) else "").lower() if ch.isalpha())
+    if s == "misto" or ("nonalimentare" in s and "alimentare" in s.replace("nonalimentare", "", 1)):
         return "misto"
     if s.startswith("alimentare"):
         return "alimentare"
@@ -56,6 +57,8 @@ def block_identikit(df):
          + np.where(sup < 100, 0.15, np.where(sup <= 250, 0.05, 0)))
     # serve almeno un segnale alimentare: senza, il negozio non è candidato
     b = np.where(ateco | sett | kw, b, 0).clip(0, 1)
+    # Nota 10/12/2026: "panificatore o artigiano allo stesso civico" (DS250/DS251) NON entra nel punteggio:
+    # nei palazzi con molti negozi allo stesso civico segnava 2.286 candidati su 8.034. Resta solo come informazione.
     b = np.where(specialist & ~kw & ~osm_conv, b * 0.5, b)
     catena = pd.Series([is_chain(*r) for r in zip(df.insegna, df.osm_name, df.osm_brand, df.ov_nome)], index=df.index)
     return pd.Series(np.where(catena, 0, b), index=df.index), catena
@@ -66,10 +69,34 @@ def pe_counts(df, pe):
     return np.array([len(x) for x in tree.query_ball_point(to_utm(df.lon, df.lat), 200)])
 
 
-def block_contesto(df, n_pe):
+def block_contesto(df, n_pe, n_spett=None):
+    """Bar e ristoranti entro 200 m (DS58+DS59), locali di pubblico spettacolo entro 300 m (DS252), zone movida."""
     pct = pd.Series(n_pe).rank(pct=True).to_numpy()
     zona = in_zone(df.lon, df.lat)
-    return pd.Series(0.7 * pct + 0.3 * (zona != ""), index=df.index), zona
+    if n_spett is None:
+        return pd.Series(0.7 * pct + 0.3 * (zona != ""), index=df.index), zona
+    sp = pd.Series(n_spett).rank(pct=True).to_numpy()
+    return pd.Series(0.5 * pct + 0.2 * sp + 0.3 * (zona != ""), index=df.index), zona
+
+
+def count_within(df, pts, raggio):
+    if pts is None or pts.empty:
+        return None
+    tree = cKDTree(to_utm(pts.lon, pts.lat))
+    return np.array([len(x) for x in tree.query_ball_point(to_utm(df.lon, df.lat), raggio)])
+
+
+def stesso_civico(df, *others):
+    """True se allo stesso CodiceVia + civico (numero) c'è un record degli altri dataset."""
+    def key(d):
+        return d.CodiceVia.astype(str).str.strip() + "|" + d.Civico.astype(str).str.extract(r"(\d+)")[0].fillna("")
+    chiavi = set()
+    for o in others:
+        if o is not None and not o.empty:
+            chiavi |= set(key(o))
+    if "CodiceVia" not in df:
+        return pd.Series(False, index=df.index)
+    return key(df).isin(chiavi) & df.CodiceVia.notna()
 
 
 def block_orari(df):

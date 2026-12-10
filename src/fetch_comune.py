@@ -7,7 +7,12 @@ CKAN = "https://dati.comune.milano.it/api/3/action/package_show"
 DATASETS = {
     "ds49": "f6764e63-4a8c-46f0-9dc8-7a671e0a3950",       # esercizi di vicinato in sede fissa
     "ds58": "ds58_economia_pubblici_esercizi_in_piano",    # pubblici esercizi in piano
+    "ds59": "ds59-economia-pubblici-esercizi-fuori-piano",  # pubblici esercizi fuori piano (contesto)
+    "ds252": "ds252-economia-locali-pubblico-spettacolo",   # locali di pubblico spettacolo (vita notturna)
+    "ds250": "ds250-economia-artigianato-settore-alimentare",  # artigiani alimentari (segnale contrario)
+    "ds251": "ds251-economia-panificatori",                 # panificatori (segnale contrario)
 }
+OPZIONALI = {"ds59", "ds252", "ds250", "ds251"}  # se mancano, la pipeline va avanti senza
 
 
 def fetch(name, refresh=False):
@@ -26,7 +31,15 @@ def fetch(name, refresh=False):
 
 
 def run(refresh=False):
-    return {n: with_fallback(n, RAW / f"{n}.csv", lambda n=n: fetch(n, refresh)) for n in DATASETS}
+    out = {}
+    for n in DATASETS:
+        try:
+            out[n] = with_fallback(n, RAW / f"{n}.csv", lambda n=n: fetch(n, refresh))
+        except Exception as e:
+            if n not in OPZIONALI:
+                raise
+            print(f"  ATTENZIONE {n}: non disponibile ({type(e).__name__}), si procede senza")
+    return out
 
 
 if __name__ == "__main__":
