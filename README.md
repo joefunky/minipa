@@ -55,7 +55,9 @@ Le statistiche aggiornate stanno in `data/output/stats.json`.
 
 Punteggio = 35·identikit + 25·contesto + 40·orari. Ogni blocco vale da 0 a 1. I pesi sono quelli dell'handoff, da ricalibrare con `src/calibrate.py`.
 
-- **Identikit:** ATECO 47.11 +0,45; settore alimentare +0,15; misto +0,25, con +0,15 in più se misto e superficie ≤ 40 m². È la firma che emerge dai negozi della guida ZERO: 7 su 9 contro il 20% dei candidati; parole chiave merceologiche o di orario nell'insegna +0,25; OSM `convenience` +0,25 (`alcohol`/`supermarket` +0,10); superficie < 100 m² +0,15 (100–250 m² +0,05).
+- **Identikit:** ATECO 47.11 +0,45; settore alimentare +0,15; misto +0,25, con +0,15 in più se misto e superficie ≤ 40 m². È la firma che emerge dai negozi della guida ZERO: 7 su 9 contro il 20% dei candidati; parole chiave merceologiche o di orario nell'insegna +0,25; OSM `convenience` +0,25 (`alcohol`/`supermarket` +0,10); superficie ≤ 50 m² +0,15 (50–100 m² +0,05); anno di apertura dalla rilevazione regionale: prima del 2000 −0,15, dal 2010 in poi +0,05.
+- **Rilevazione regionale del commercio (solo uso interno).** `src/regione.py` scarica dalla Regione Lombardia l'anagrafica degli esercizi di vicinato al 30/06 (Allegato F: indirizzo, data di attivazione, superfici alimentare e non alimentare; niente insegna né ATECO), geocodifica gli indirizzi con i civici del Comune e la abbina al DS49 (entro 25 m e stessa superficie): 26.640 negozi su 27.963. La licenza non è indicata, quindi i dati non escono in `web/` né nei CSV: si usa solo l'anno di apertura nel punteggio. Perché: tra i 156 negozi del DS49 con orari notturni noti solo il 4% ha aperto prima del 2000 (16% negli altri alimentari) e metà dal 2019. La quota alimentare non serve: per i misti la Regione divide quasi sempre a metà. Effetto sull'identikit: AUC notturni contro altri candidati da 0,67 a 0,69 (misurata sugli stessi dati da cui è stata ricavata la regola, quindi ottimistica).
+- **Vista "Tutte":** i misti entrano fino a 50 m² (prima 100): i minimarket stanno sotto i 50.
   - Senza almeno un segnale alimentare il blocco vale 0.
   - Una catena (blacklist in `src/features.py`) porta il blocco a 0 e il punteggio a non più di 39: resta nel dataset con `catena=true`, ma fuori dalla mappa.
 - **Contesto:** 0,5 × percentile di bar e ristoranti entro 200 m (DS58 + DS59), più 0,2 × percentile dei locali di pubblico spettacolo entro 300 m (DS252), più 0,3 se il negozio è in una zona movida.
@@ -122,6 +124,29 @@ Pensata per chi esce la sera e la usa dal telefono. Stile "Linea notturna" (dal 
   - I turni notturni delle farmacie non sono dati aperti in Lombardia: li ha solo Farmacia Aperta di Federfarma. Il Friuli Venezia Giulia invece li pubblica ([dataset](https://www.dati.friuliveneziagiulia.it/d/jbxd-m6xe)).
   - Bancomat e posteggi taxi hanno solo OSM come fonte.
 - **Licenza:** la lista contiene dati OSM, quindi se la si distribuisce come database va condivisa con licenza ODbL.
+
+## Eventi della serata (overlay "Stasera")
+
+`src/eventi.py` (passo 6 di `src.run`, facoltativo come il 5) scrive `web/eventi.js`. Sulla mappa il pulsante rosa **Stasera** mostra gli eventi della serata come rombi e li elenca nel pannello in basso, per distanza, con l'ora. Fino alle 5 del mattino vale la sera prima.
+
+- **Fonte:** [Zero.eu](https://zero.eu). Non ha un'API: si leggono le sitemap mensili degli eventi (le ultime 3), si tengono le pagine milanesi e da ogni pagina il blocco JSON-LD `Event`, una richiesta al secondo. robots.txt vieta solo gli URL con parametri. Le pagine lette restano in cache (`data/raw/eventi_zero.json`): ogni notte si scaricano solo le nuove.
+- **Coordinate:** Nominatim, una richiesta al secondo, con cache per indirizzo (`data/raw/eventi_geocode.json`). Fuori dal rettangolo di Milano l'evento non si mostra.
+- **Si mostrano solo** titolo, ora, luogo e link alla scheda di Zero, con la fonte citata su ogni evento.
+- **Licenza: attenzione.** I contenuti di Zero sono Creative Commons **BY-NC-ND**: niente usi commerciali. Va bene finché MiNight è gratuita e senza ricavi. Prima di qualunque entrata (affiliazioni, sponsor, commissioni) serve un accordo scritto con Edizioni Zero, oppure si sostituisce la fonte.
+- **Fonti scartate** (ricerca del 10/12/2026): Comune di Milano e YesMilano (nessun feed, YesMilano blocca i client automatici), Eventbrite (ricerca pubblica chiusa dal 2019), Resident Advisor (i termini vietano l'accesso automatico), DICE e Xceed (solo partner), Songkick e Bandsintown (solo partner), 2night (robots.txt). Da valutare: Ticketmaster Discovery API (gratuita con chiave, ha le coordinate, ma copre poco l'Italia).
+
+## Geocodifica locale con i civici del Comune (dal 10/12/2026)
+
+`src/civici.py` trasforma un indirizzo di Milano in coordinate usando i numeri civici del Comune ([DS634](https://dati.comune.milano.it/dataset/ds634-numeri-civici-coordinate), CC BY, 65.226 civici). Non usa servizi esterni.
+
+- **Uso:** `civici.geocodifica("Viale Alemagna , 14")` restituisce `(lat, lon, qualita)` oppure `None`. L'indice si carica una volta sola.
+- **Qualità:**
+  - `civico`: il numero esiste;
+  - `civico_vicino`: il civico più vicino sullo stesso lato, entro 10 numeri;
+  - `via`: centro dei civici della via. È poco affidabile: nella prova a volte sbaglia via, meglio non usarlo.
+- **Formati capiti:** abbreviazioni (V.le, C.so, P.le), iniziali ("Via G.C. Procaccini"), nome e cognome in qualsiasi ordine ("Foscolo Ugo" e "Ugo Foscolo"), il formato del Comune con "N." e le note che seguono, la virgola prima del numero.
+- **Prova del 10/12/2026:** 7.364 indirizzi di DS58, DS49 e DS250 confrontati con le loro coordinate. Ne trova il 98% e il 97% ha qualità `civico`; di questi, il 99,7% cade entro 50 m da quella del Comune. Velocità: circa 500 indirizzi al secondo.
+- **Se DS634 non è raggiungibile e non c'è una copia** in `data/raw/ds634.csv`, restituisce `None` senza errori, così chi lo usa può ripiegare su Nominatim.
 
 ## Segnalazioni (note OpenStreetMap)
 
@@ -206,7 +231,7 @@ Il file `data/manual/zone_movida.csv` descrive ogni zona con un cerchio (centro 
 ## Struttura
 
 ```
-src/  fetch_comune.py  fetch_osm.py  fetch_places.py (disattivato)  ordinanze.py  notte.py (sezioni)
+src/  fetch_comune.py  fetch_osm.py  fetch_places.py (disattivato)  ordinanze.py  notte.py (sezioni)  civici.py (geocodifica)
       match.py  features.py  oh.py (parser opening_hours)  score.py  calibrate.py  run.py
 data/ raw/  interim/  manual/zone_movida.csv  ground_truth.csv  output/
 web/  index.html  data.js  notte.js  giro.html

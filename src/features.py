@@ -52,9 +52,15 @@ def block_identikit(df):
         ["convenience_store", "grocery_store", "liquor_store", "market", "food_and_beverage_store"])
     # firma emersa dai minimarket notturni noti (guida ZERO): settore misto e superficie minima
     misto_piccolo = (df.settore == "misto") & (sup <= 40)
+    # superficie: i notturni noti stanno quasi tutti sotto i 50 m² (87%), metà sotto i 28
     b = (0.45 * ateco + 0.15 * (df.settore == "alimentare") + 0.25 * (df.settore == "misto") + 0.15 * misto_piccolo
          + 0.25 * kw + 0.25 * osm_conv + 0.10 * osm_alc
-         + np.where(sup < 100, 0.15, np.where(sup <= 250, 0.05, 0)))
+         + np.where(sup <= 50, 0.15, np.where(sup <= 100, 0.05, 0)))
+    # anno di apertura (rilevazione regionale, uso interno): tra i negozi notturni noti solo il 4% ha aperto
+    # prima del 2000, contro il 16% degli altri alimentari; metà ha aperto dal 2019 in poi (11/12/2026)
+    if "rl_apertura" in df:
+        anno = pd.to_datetime(df.rl_apertura, errors="coerce").dt.year
+        b = b + np.where(anno < 2000, -0.15, np.where(anno >= 2010, 0.05, 0))
     # serve almeno un segnale alimentare: senza, il negozio non è candidato
     b = np.where(ateco | sett | kw, b, 0).clip(0, 1)
     # Nota 10/12/2026: "panificatore o artigiano allo stesso civico" (DS250/DS251) NON entra nel punteggio:

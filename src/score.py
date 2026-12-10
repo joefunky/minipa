@@ -73,6 +73,11 @@ def build():
     pe59, spett = load_ds("ds59", True), load_ds("ds252", True)
     art = [load_ds(n, True) for n in ("ds250", "ds251")]
     shops["artigiano_stesso_civico"] = F.stesso_civico(shops, *art)
+    try:  # rilevazione regionale: solo uso interno (anno di apertura), non esce nei file pubblicati
+        from . import regione
+        shops = shops.join(regione.abbina(shops)[["rl_apertura"]])
+    except Exception as e:
+        print(f"  regione: non usata ({type(e).__name__}: {e})")
     shops["b_identikit"], shops["catena"] = F.block_identikit(shops)
     pe_all = pd.concat([pe, pe59]) if pe59 is not None else pe
     shops["n_pe_200m"] = F.pe_counts(shops, pe_all)
@@ -124,12 +129,13 @@ def build():
     sup = pd.to_numeric(shops.superficie_vendita, errors="coerce")
     spec = shops.ov_categoria.notna() & shops.ov_categoria.ne("") & ~shops.ov_categoria.isin(
         ["convenience_store", "grocery_store", "liquor_store", "market", "food_and_beverage_store"])
-    # misti fino a 100 m², alimentari con un indizio da minimarket, record da altre fonti (circa 3.000 punti)
+    # misti fino a 50 m² (i minimarket stanno sotto i 50, Giovanni 11/12/2026), alimentari con un indizio
+    # da minimarket, record da altre fonti. I negozi con orari notturni entrano comunque (in_mappa)
     names = shops.insegna.fillna("") + " " + shops.osm_name.fillna("") + " " + shops.ov_nome.fillna("")
     indizi = (names.str.contains(F.KEYWORDS) | shops.osm_shop.eq("convenience")
               | shops.ov_categoria.isin(["convenience_store", "grocery_store"]))
     extra = shops.Codice.astype(str).str.contains("^(?:OSM|OVT|WEB|GGL|SEG):")
-    shops["universo"] = ((((shops.settore == "misto") & (sup <= 100)) | ((shops.settore == "alimentare") & indizi) | extra)
+    shops["universo"] = ((((shops.settore == "misto") & (sup <= 50)) | ((shops.settore == "alimentare") & indizi) | extra)
                          & ~shops.catena & ~spec)
     SEG.write_ground_truth(notes)
     return shops, pre

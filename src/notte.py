@@ -45,8 +45,9 @@ CATS = {
 SENZA_NOME = {"Farmacia", "Tabaccheria", "Distributore sigarette", "Bagno pubblico", "Fontanella", "Defibrillatore"}
 
 # ---------------------------------------------------------------- download
-OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter",
-            "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
+# se nessun server Overpass risponde (succede dai server di GitHub) si usa data/seed/osm_notte.json, vedi with_fallback
 QUERY = """
 [out:json][timeout:300];
 area["boundary"="administrative"]["admin_level"="8"]["name"="Milano"]->.a;

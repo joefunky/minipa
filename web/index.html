@@ -15,7 +15,7 @@
      verde = di solito disponibile anche di notte, grigio = nessuna notizia. */
   :root { --bg:#1d1f21; --panel:#2a2d30; --ink:#f5f5f2; --muted:#a3a59f; --line:#3a3d41; --stop:#ffffff;
           --notte:#e2231a; --google:#f2b600; --sempre:#1fa463; --altro:#7c8085;
-          --sheet:#f5f5f2; --sheetInk:#1d1f21; --sheetMuted:#5e605c; --sheetLine:#dcdcd6; --warn:#e2231a; }
+          --sheet:#f5f5f2; --sheetInk:#1d1f21; --sheetMuted:#5e605c; --sheetLine:#dcdcd6; --warn:#e2231a; --ev:#ff2e88; }
   html[data-theme="day"] { --bg:#ffffff; --panel:#efefeb; --ink:#1d1f21; --muted:#5e605c; --line:#d6d6d0;
           --google:#d9a100; --sempre:#138a50; --altro:#9a9d98;
           --sheet:#1d1f21; --sheetInk:#f5f5f2; --sheetMuted:#a3a59f; --sheetLine:#3a3d41; --warn:#ff5a4f; }
@@ -49,8 +49,10 @@
   .tab.on { background:var(--ink); color:var(--bg); }
   .tab.on i { background:var(--bg); color:var(--ink); }
   .row2 { display:flex; gap:6px; margin-top:6px; align-items:center; }
+  .row2 .seg { flex:1; }
+  .row2 .seg button { flex:1; }
   .seg { display:flex; border:1.5px solid var(--line); border-radius:4px; overflow:hidden; }
-  .seg button { min-height:40px; padding:0 10px; font-size:14px; font-weight:600; white-space:nowrap; }
+  .seg button { min-height:40px; padding:0 8px; font-size:14px; font-weight:600; white-space:nowrap; }
   .seg button.on { background:var(--ink); color:var(--bg); }
   .chips { display:flex; gap:6px; margin:8px -12px 0; padding:0 12px 2px; overflow-x:auto; scrollbar-width:none; }
   .chips::-webkit-scrollbar { display:none; }
@@ -58,7 +60,17 @@
   .chip small { font-weight:400; color:var(--muted); margin-left:4px; }
   .chip.on { background:var(--ink); color:var(--bg); border-color:var(--ink); }
   .chip.on small { color:inherit; opacity:.7; }
-  .rep { margin-left:auto; min-height:40px; padding:0 10px; font-size:14px; font-weight:600; border:1.5px solid var(--line); border-radius:4px; white-space:nowrap; }
+  .evbtn { position:absolute; z-index:1000; left:12px; top:12px; display:flex; align-items:center; gap:8px; min-height:44px; padding:0 14px;
+           font-size:15px; font-weight:700; border:2px solid var(--ev); border-radius:22px; white-space:nowrap;
+           background:var(--bg); color:var(--ink); box-shadow:0 2px 10px rgba(0,0,0,.3); }
+  .evbtn i, .k.ev, .key .evk { width:11px; height:11px; background:var(--ev); transform:rotate(45deg); display:inline-block; flex:none; }
+  .evbtn b { font-weight:600; font-size:13px; color:var(--muted); }
+  .evbtn.on { background:var(--ev); color:#fff; }
+  .evbtn.on i { background:#fff; }
+  .evbtn.on b { color:#fff; }
+  .evmk i { display:block; width:15px; height:15px; margin:1.5px; background:var(--ev); border:2.5px solid #fff; transform:rotate(45deg);
+            box-shadow:0 0 0 1.5px rgba(0,0,0,.35); }
+  .k.ev { width:16px; height:16px; border:3px solid var(--sheet); border-radius:0; box-shadow:0 0 0 2px var(--ev); }
 
   .mapwrap { position:relative; flex:1; min-height:0; display:flex; }
   #map { flex:1; background:var(--bg); }
@@ -80,6 +92,11 @@
   #sheet { background:var(--sheet); color:var(--sheetInk); z-index:1001; padding:4px 14px max(12px, env(safe-area-inset-bottom));
            max-height:42vh; overflow:auto; transition:max-height .25s ease; }
   #sheet.full { max-height:78vh; }
+  #sheet.closed { max-height:calc(52px + env(safe-area-inset-bottom)); overflow:hidden; }
+  .grip h2 { cursor:pointer; }
+  .grip h2 .cv { display:inline-block; width:9px; height:9px; border-left:2.5px solid currentColor; border-top:2.5px solid currentColor;
+                 transform:rotate(45deg); margin:0 10px 0 4px; vertical-align:1px; }
+  #sheet:not(.closed) .grip h2 .cv { transform:rotate(225deg); vertical-align:4px; }
   #sheet.min { max-height:50px; overflow:hidden; transition:none; }
   .grip { display:flex; align-items:center; gap:8px; min-height:46px; position:sticky; top:-4px; background:var(--sheet); z-index:2; }
   .grip h2 { margin:0; font-size:14px; font-weight:400; color:var(--sheetMuted); flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -140,6 +157,7 @@
   <div class="bar">
     <span class="logo" aria-hidden="true">MiNi</span>
     <div class="name"><b>MiNight Milano</b><span id="sub"></span></div>
+    <button class="icon" id="bRep"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></button>
     <button class="icon" id="bLang" aria-label="language">EN</button>
     <button class="icon" id="bTheme"></button>
   </div>
@@ -150,17 +168,17 @@
   </div>
   <div class="row2">
     <div class="seg"><button id="vOra"></button><button id="vNotte"></button><button id="vTutte"></button></div>
-    <button class="rep" id="bRep"></button>
   </div>
   <div class="chips" id="chips"></div>
 </header>
 <div class="mapwrap">
   <div id="map"></div>
+  <button class="evbtn" id="bEv"><i></i><span></span><b id="evN"></b></button>
   <button id="locate"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></button>
   <div id="menu"></div>
   <div id="banner"></div>
 </div>
-<section id="sheet">
+<section id="sheet" class="closed">
   <div class="grip"><h2 id="sheetTitle"></h2><button class="more" id="bMore"></button></div>
   <div id="stops"></div>
   <div class="key" id="key"></div>
@@ -168,6 +186,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="data.js"></script>
 <script src="notte.js"></script>
+<script src="eventi.js"></script>
 <script>
 // ?osm=dev manda le segnalazioni al server di prova di OSM invece che a quello vero
 const OSM_API = new URLSearchParams(location.search).get('osm') === 'dev'
@@ -176,7 +195,9 @@ const D = window.MINIPA, N = window.NOTTE || { cats: [], punti: [] }, $ = id => 
 
 // ---------- testi IT / EN ----------
 const T = {
-  it: { ora: 'Aperti ora', notte: 'Dopo le 24', tutte: 'Tutte', rep: 'Segnala',
+  it: { stasera: 'Eventi stasera', evTitle: 'Stasera a Milano', evAt: x => `ore ${x}`, evAll: 'tutto il giorno', evUntil: x => `fino al ${x}`,
+        evPage: 'Scheda dell\'evento su Zero', evSrc: 'Eventi da Zero.eu (CC BY-NC-ND)', evNone: 'Nessun evento stasera nei dati.', evKey: 'evento stasera',
+        ora: 'Aperti ora', notte: 'Dopo le 24', tutte: 'Tutte', rep: 'Segnala',
         fame: 'Ho fame', sete: 'Ho sete', serve: 'Mi serve',
         lNotte: 'aperto dopo mezzanotte', lGoogle: 'secondo Google, da confermare', lSempre: 'di solito disponibile anche di notte',
         lAltro: 'nessuna notizia',
@@ -194,7 +215,7 @@ const T = {
         repNew: 'Nuova attività', repNewX: 'poi tocca la mappa nel punto giusto', repGone: 'Un posto ha chiuso', repGoneX: 'poi toccalo sulla mappa',
         cancel: 'Annulla',
         tapNew: 'Tocca la mappa nel punto della nuova attività.', tapClosed: 'Tocca il posto che ha chiuso e scegli "Ha chiuso per sempre" o "Non c\'è più".',
-        stops: 'Prossime fermate', fromYou: 'da te', fromMap: 'dal centro mappa', more: 'Altre', less: 'Meno', go: 'Portami lì',
+        stops: 'Prossime fermate', show: 'Mostra', fromYou: 'da te', fromMap: 'dal centro mappa', more: 'Altre', less: 'Meno', go: 'Portami lì',
         noLoc: 'Posizione non disponibile: uso il centro della mappa.', none: 'Niente qui vicino. Sposta la mappa.', allCats: 'Tutto',
         turni: 'Farmacie di turno', giro: 'Aiutaci a verificare', themeN: 'tema notte', themeD: 'tema giorno', near: 'Vicino a me',
         days: ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'], closedDay: 'chiuso',
@@ -205,7 +226,9 @@ const T = {
         gFarm: 'farmacia', gFarmD: 'farmacia con distributore notturno', gSig: 'sigarette', gMob: 'mobilità', gEm: 'emergenze', gAtm: 'bancomat', gAltro: 'altro',
         bikes: (b, d) => `Adesso: ${b} bici, ${d} posti liberi`,
         distrib: 'Ha un distributore aperto di notte', distribYes: 'Distributore automatico aperto di notte' },
-  en: { ora: 'Open now', notte: 'After 12', tutte: 'All', rep: 'Report',
+  en: { stasera: 'Tonight\'s events', evTitle: 'Tonight in Milan', evAt: x => `at ${x}`, evAll: 'all day', evUntil: x => `until ${x}`,
+        evPage: 'Event page on Zero', evSrc: 'Events from Zero.eu (CC BY-NC-ND)', evNone: 'No events tonight in our data.', evKey: 'event tonight',
+        ora: 'Open now', notte: 'After 12', tutte: 'All', rep: 'Report',
         fame: 'Hungry', sete: 'Thirsty', serve: 'I need',
         lNotte: 'open after midnight', lGoogle: 'per Google, to be confirmed', lSempre: 'usually available at night too',
         lAltro: 'no info yet',
@@ -223,7 +246,7 @@ const T = {
         repNew: 'New place', repNewX: 'then tap the map at the right spot', repGone: 'A place closed down', repGoneX: 'then tap it on the map',
         cancel: 'Cancel',
         tapNew: 'Tap the map where the new place is.', tapClosed: 'Tap the place that closed and choose "Closed down for good" or "Not there anymore".',
-        stops: 'Next stops', fromYou: 'from you', fromMap: 'from map centre', more: 'More', less: 'Less', go: 'Take me there',
+        stops: 'Next stops', show: 'Show', fromYou: 'from you', fromMap: 'from map centre', more: 'More', less: 'Less', go: 'Take me there',
         noLoc: 'Location unavailable: using the map centre.', none: 'Nothing nearby. Move the map.', allCats: 'Everything',
         turni: 'Pharmacies on duty', giro: 'Help us check', themeN: 'night theme', themeD: 'day theme', near: 'Near me',
         days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], closedDay: 'closed',
@@ -292,7 +315,7 @@ function chiusura(p) {
 // ---------- mappa ----------
 const map = L.map('map', { preferCanvas: true, zoomControl: false }).setView([45.4642, 9.19], 14);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
-  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://dati.comune.milano.it">Comune di Milano</a> (CC BY 4.0) · Overture Maps · MIMIT (IODL 2.0) · BikeMi (NLOD 2.0) · orari: OSM, guide web, Google' }).addTo(map);
+  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://dati.comune.milano.it">Comune di Milano</a> (CC BY 4.0) · Overture Maps · MIMIT (IODL 2.0) · BikeMi (NLOD 2.0) · eventi: <a href="https://zero.eu">Zero.eu</a> · orari: OSM, guide web, Google' }).addTo(map);
 
 // tre sezioni: i minimarket stanno in "Ho fame" e in "Ho sete"; gli altri posti vengono da notte.js
 const SEZ_OF = { Minimarket: ['fame', 'sete'] };
@@ -361,20 +384,72 @@ function refresh() {
       (vis.some(m => m.p.distributore) ? `<span><i class="dot" style="background:#1fa463;box-shadow:0 0 0 3px ${FARM_D}"></i>${t('gFarmD')}</span>` : '')
     : ['notte', 'google', 'sempre', 'altro'].filter(k => shown.has(k)).map(k =>
       `<span><i class="ring ${k === 'notte' ? '' : k}"></i>${t('l' + k[0].toUpperCase() + k.slice(1))}</span>`).join('')) +
+    (evOn ? `<span><i class="evk"></i>${t('evKey')} · <a href="https://zero.eu" target="_blank" rel="noopener">Zero.eu</a></span>` : '') +
     `<a href="giro.html">${t('giro')}</a>` +
     (sez === 'serve' ? `<a target="_blank" rel="noopener" href="https://www.farmacia-aperta.eu">${t('turni')} ↗</a>` : '');
   stops();
 }
 
+// ---------- eventi della serata (overlay "Stasera", da web/eventi.js) ----------
+const EV = (window.EVENTI || { eventi: [] }).eventi.map(e => ({ ...e, lat: e.p[0], lon: e.p[1] }));
+const evLayer = L.layerGroup().addTo(map);
+const EVICON = L.divIcon({ className: 'evmk', html: '<i></i>', iconSize: [20, 20] });
+let evOn = false;
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function serata() { const d = new Date(); if (d.getHours() < 5) d.setDate(d.getDate() - 1); return ymd(d); }  // fino alle 5 vale la sera prima
+const tonight = () => { const s = serata(); return EV.filter(e => e.i.slice(0, 10) === s || (e.i.slice(0, 10) < s && e.f >= s)); };
+const dmy = x => x.slice(8, 10) + '/' + x.slice(5, 7);
+const evTime = e => e.i.slice(11, 16) !== '00:00' ? t('evAt')(e.i.slice(11, 16)) : e.f > serata() ? t('evUntil')(dmy(e.f)) : t('evAll');
+function popupE(e) {
+  const el = document.createElement('div');
+  el.className = 'pp';
+  el.innerHTML = `<h3>${esc(e.t)}</h3><div class="muted">${esc(e.l)}${e.v ? ' · ' + esc(e.v) : ''}</div>
+    <div class="stato"><i class="evk" style="width:12px;height:12px;background:var(--ev);transform:rotate(45deg);display:inline-block"></i>${esc(evTime(e))}</div>
+    <div class="links"><a target="_blank" rel="noopener" href="${esc(e.u)}">${t('evPage')}</a> · ${goLink(e.lat, e.lon)}</div>
+    <div class="muted" style="margin-top:6px">${t('evSrc')}</div>`;
+  return el;
+}
+EV.forEach(e => { e.mk = L.marker([e.lat, e.lon], { icon: EVICON, zIndexOffset: 1000 }).bindPopup(() => popupE(e), POPUP); });
+function refreshEv() {
+  evLayer.clearLayers();
+  const tn = tonight();
+  if (evOn) tn.forEach(e => e.mk.addTo(evLayer));
+  $('evN').textContent = tn.length;
+  $('bEv').classList.toggle('on', evOn);
+}
+
 // ---------- prossime fermate ----------
-let here = null, full = false;
+// il pannello parte chiuso (solo il titolo e la fermata più vicina): un tocco lo apre, Altre lo allarga
+let here = null, full = false, sheetOpen = false;
+const dist = d => d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1) + ' km';
+function sheetHead(title, first) {
+  $('sheetTitle').innerHTML = `<span class="cv"></span><b>${esc(title)}</b>${!sheetOpen && first ? ' · ' + esc(first) : ''}`;
+  $('bMore').textContent = !sheetOpen ? t('show') : full ? t('less') : t('more');
+}
+function stopsEv() {
+  const from = here || map.getCenter();
+  const items = tonight().map(e => ({ e, d: map.distance(from, [e.lat, e.lon]) })).sort((a, b) => a.d - b.d).slice(0, full ? 25 : 4);
+  sheetHead(t('evTitle'), items[0] && `${dist(items[0].d)} ${items[0].e.t}`);
+  $('stops').innerHTML = items.length ? items.map(({ e, d }, i) => `<div class="st" data-i="${i}">
+      <span class="d">${d < 1000 ? Math.round(d / 10) * 10 + '<small> m</small>' : (d / 1000).toFixed(1) + '<small> km</small>'}</span>
+      <span class="k ev"></span>
+      <span class="t"><b>${esc(e.t)}</b><small>${esc(evTime(e))} · ${esc(e.l)}</small></span>
+      <a class="go" target="_blank" rel="noopener" aria-label="${t('go')}" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${e.lat},${e.lon}">${ARROW}</a></div>`).join('')
+    : `<div class="empty">${t('evNone')}</div>`;
+  $('stops').querySelectorAll('.st .t').forEach(el => el.onclick = () => {
+    const e = items[+el.parentNode.dataset.i].e;
+    if (full) setFull(false);
+    map.setView([e.lat, e.lon], 16, { animate: false }); e.mk.openPopup();
+  });
+  sub();
+}
 function stops() {
+  if (evOn) return stopsEv();
   const from = here || map.getCenter();
   const items = markers.filter(visible).map(m => ({ m, d: map.distance(from, [m.lat, m.lon]) }))
     .sort((a, b) => a.d - b.d).slice(0, full ? 25 : 4);
-  $('sheetTitle').innerHTML = `<b>${t('stops')}</b>`;
+  sheetHead(t('stops'), items[0] && `${dist(items[0].d)} ${items[0].m.p.nome || catName(items[0].m.cat)}`);
   $('sheetTitle').title = here ? t('fromYou') : t('fromMap');
-  $('bMore').textContent = full ? t('less') : t('more');
   $('stops').innerHTML = items.length ? items.map(({ m, d }, i) => {
     const c = chiusura(m.p), title = m.p.nome || catName(m.cat);
     const extraCat = m.extra && m.p.nome ? catName(m.cat) + ' · ' : '';
@@ -391,7 +466,8 @@ function stops() {
   });
   sub();
 }
-function setFull(v) { full = v; $('sheet').classList.toggle('full', full); stops(); setTimeout(resized, 300); }
+function applySheet() { $('sheet').classList.toggle('closed', !sheetOpen); $('sheet').classList.toggle('full', full); stops(); setTimeout(resized, 300); }
+function setFull(v) { full = v; applySheet(); }
 function sub() {
   const d = new Date(), h = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   const pool = markers.filter(m => inSez(m) && strong(m));
@@ -538,6 +614,7 @@ function form(p, lat, lon) {
 // ---------- pulsanti ----------
 function banner(x, ms) { $('banner').textContent = x; $('banner').style.display = x ? 'block' : 'none'; if (ms) setTimeout(() => banner(''), ms); }
 let adding = false, me;
+$('bEv').onclick = () => { evOn = !evOn; map.closePopup(); refreshEv(); refresh(); };
 $('vOra').onclick = () => { view = 'ora'; refresh(); };
 $('vNotte').onclick = () => { view = 'notte'; refresh(); };
 $('vTutte').onclick = () => { view = 'tutte'; refresh(); };
@@ -546,7 +623,8 @@ document.querySelectorAll('#sez .tab').forEach(b => b.onclick = () => {
   try { localStorage.setItem('minipa_sez3', sez); } catch {}
   map.closePopup(); refresh();
 });
-$('bMore').onclick = () => { map.closePopup(); setFull(!full); };
+$('bMore').onclick = () => { map.closePopup(); if (!sheetOpen) { sheetOpen = true; applySheet(); } else setFull(!full); };
+$('sheetTitle').onclick = () => { map.closePopup(); sheetOpen = !sheetOpen; full = false; applySheet(); };
 $('locate').onclick = () => map.locate({ setView: true, maxZoom: 16, timeout: 8000 });
 map.on('locationfound', e => {
   here = e.latlng; me?.remove();
@@ -582,7 +660,8 @@ $('bTheme').onclick = () => {
 $('bLang').onclick = () => { lang = lang === 'it' ? 'en' : 'it'; try { localStorage.setItem('minipa_lang', lang); } catch {} texts(); };
 function texts() {
   document.documentElement.lang = lang;
-  $('vOra').textContent = t('ora'); $('vNotte').textContent = t('notte'); $('vTutte').textContent = t('tutte'); $('bRep').textContent = t('rep');
+  $('vOra').textContent = t('ora'); $('vNotte').textContent = t('notte'); $('vTutte').textContent = t('tutte'); $('bRep').setAttribute('aria-label', t('rep')); $('bRep').title = t('rep');
+  $('bEv').querySelector('span').textContent = t('stasera'); refreshEv();
   document.querySelectorAll('#sez .tab').forEach(b => { b.querySelector('span').textContent = t(b.dataset.s); });
   $('bLang').textContent = lang === 'it' ? 'EN' : 'IT';
   $('bTheme').innerHTML = theme === 'day' ? MOON : SUN;

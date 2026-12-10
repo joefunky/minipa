@@ -51,6 +51,12 @@ def main():
         notte.run(refresh)
     except Exception as e:
         print(f"  ATTENZIONE sezioni notte non aggiornate: {type(e).__name__}: {e}")
+    print("6. eventi della serata (Zero.eu)")
+    try:  # facoltativi come il passo 5; importati qui, così un errore nel modulo non ferma il resto
+        from . import eventi
+        eventi.run()
+    except Exception as e:
+        print(f"  ATTENZIONE eventi non aggiornati: {type(e).__name__}: {e}")
 
 
 if __name__ == "__main__":
