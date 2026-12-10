@@ -2,104 +2,192 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MiniPa Milano</title>
-<meta name="description" content="Minimarket aperti la sera e la notte a Milano, da dati aperti e segnalazioni.">
+<meta name="description" content="Minimarket aperti dopo mezzanotte a Milano. Late-night minimarkets in Milan.">
+<meta name="theme-color" content="#121418">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-  :root { --bg:#fff; --fg:#1d1d1f; --muted:#666; --panel:rgba(255,255,255,.96); --line:#ddd; --accent:#1a73e8; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#111; --fg:#eee; --muted:#aaa; --panel:rgba(24,24,24,.96); --line:#333; --accent:#8ab4f8; } }
-  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:14px/1.4 system-ui, sans-serif; }
-  #map { position:absolute; inset:0; }
-  #panel { position:absolute; z-index:1000; top:10px; left:10px; width:260px; max-width:calc(100% - 64px);
-           background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 12px; box-sizing:border-box; }
-  #panel h1 { font-size:16px; margin:0; display:flex; justify-content:space-between; align-items:center; cursor:pointer; }
-  #panel.closed .body { display:none; }
-  #panel label { display:block; margin:6px 0; }
-  #panel select, #panel input[type=range] { width:100%; }
-  button { font:inherit; padding:6px 10px; border-radius:6px; border:1px solid var(--line); background:var(--bg); color:var(--fg); cursor:pointer; }
-  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
-  .row { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; }
-  .muted { color:var(--muted); font-size:12px; }
-  .legend span { display:inline-block; width:10px; height:10px; border-radius:50%; margin:0 4px 0 8px; }
-  .leaflet-popup-content { font-size:13px; min-width:220px; }
-  .leaflet-popup-content b.t { font-size:14px; }
-  .seg { border-top:1px solid var(--line); margin-top:8px; padding-top:6px; }
-  .seg input[type=text], .seg input[type=time] { width:100%; box-sizing:border-box; padding:4px; margin:3px 0; }
-  .seg .row button { flex:1 1 45%; padding:5px; font-size:12px; }
-  .seg .row button.sel { outline:2px solid var(--accent); }
-  #banner { position:absolute; z-index:1000; bottom:24px; left:50%; transform:translateX(-50%); background:var(--panel);
-            border:1px solid var(--line); border-radius:8px; padding:8px 12px; display:none; max-width:90%; }
+  /* tema scuro fisso: la mappa si usa di notte */
+  :root { --bg:#121418; --panel:#1c1f26; --line:#2e333d; --fg:#eceff4; --muted:#9aa3b2; --accent:#7aa2ff;
+          --notte:#2ecc71; --google:#b07cff; --altro:#7d8594; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:15px/1.4 system-ui, sans-serif; }
+  #map { position:absolute; inset:0; background:var(--bg); }
+  .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); }
+  .leaflet-container a { color: var(--accent); }
+  .leaflet-control-attribution { background: rgba(18,20,24,.8) !important; color: var(--muted); }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--fg); }
+  .leaflet-popup-content { margin: 12px 14px; font-size: 14px; min-width: 230px; }
+  button { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line);
+           border-radius: 10px; padding: 10px 12px; min-height: 44px; cursor: pointer; }
+  button.on { background: var(--accent); color: #0b1020; border-color: var(--accent); font-weight: 600; }
+  button.primary { background: var(--accent); color: #0b1020; border-color: var(--accent); }
+  button:disabled { opacity: .5; }
+  #top { position:absolute; z-index:1000; top:max(10px, env(safe-area-inset-top)); left:10px; right:10px;
+         display:flex; gap:8px; flex-wrap:wrap; align-items:center; pointer-events:none; }
+  #top > * { pointer-events:auto; }
+  #title { font-weight:700; font-size:17px; padding:0 4px; text-shadow:0 1px 3px #000; }
+  .seg { display:flex; border-radius:10px; overflow:hidden; border:1px solid var(--line); }
+  .seg button { border:0; border-radius:0; }
+  #legend { position:absolute; z-index:1000; top:calc(max(10px, env(safe-area-inset-top)) + 54px); left:10px;
+            background:rgba(28,31,38,.92); border:1px solid var(--line); border-radius:10px; padding:6px 10px;
+            font-size:13px; color:var(--muted); }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin:0 5px 0 0; vertical-align:-1px; }
+  #bottom { position:absolute; z-index:1000; left:10px; right:10px; bottom:max(22px, env(safe-area-inset-bottom));
+            display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+  #sheet { position:absolute; z-index:1001; left:0; right:0; bottom:0; max-height:60%; overflow:auto;
+           background:var(--panel); border-top:1px solid var(--line); border-radius:14px 14px 0 0; padding:12px 14px 24px;
+           display:none; }
+  #sheet h2 { font-size:16px; margin:0 0 8px; display:flex; justify-content:space-between; align-items:center; }
+  .item { display:flex; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
+  .item .txt { flex:1; min-width:0; cursor:pointer; }
+  .item .txt b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .item a.go { white-space:nowrap; padding:8px 10px; border:1px solid var(--line); border-radius:8px; text-decoration:none; }
+  .muted { color:var(--muted); font-size:13px; }
+  a { color: var(--accent); }
+  #banner { position:absolute; z-index:1002; left:50%; transform:translateX(-50%); top:40%; max-width:86%;
+            background:var(--panel); border:1px solid var(--accent); border-radius:10px; padding:12px 14px; display:none; text-align:center; }
+  .form { border-top:1px solid var(--line); margin-top:10px; padding-top:8px; }
+  .form .row { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; }
+  .form .row button { flex:1 1 45%; font-size:13px; padding:8px; min-height:40px; }
+  .form .row button.sel { outline:2px solid var(--accent); }
+  .form input { width:100%; box-sizing:border-box; padding:8px; margin:3px 0; background:var(--bg); color:var(--fg);
+                border:1px solid var(--line); border-radius:8px; font:inherit; }
+  .stato { font-weight:600; margin:4px 0; }
 </style>
 </head>
 <body>
 <div id="map"></div>
-<div id="panel">
-  <h1 id="toggle">MiniPa Milano <span class="muted" id="arrow">▲</span></h1>
-  <div class="body">
-    <div class="muted">Minimarket aperti la sera e la notte. All'apertura vedi solo i negozi sicuri: togli "solo i sicuri" per vedere anche quelli da verificare e aiutarci a confermarli.</div>
-    <label><input type="checkbox" id="fNow"> aperto adesso (orari noti)</label>
-    <label><input type="checkbox" id="fMid"> aperto dopo mezzanotte</label>
-    <label><input type="checkbox" id="fSafe" checked> solo i sicuri</label>
-    <label><input type="checkbox" id="fGgl" checked> mostra "da confermare" (segnalati da Google)</label>
-    <label><input type="checkbox" id="fNew" checked> mostra anche "da scoprire"</label>
-    <label>Municipio <select id="fMun"><option value="">tutti</option></select></label>
-    <label>Punteggio minimo: <b id="vMin">30</b><input type="range" id="fMin" min="30" max="100" value="30"></label>
-    <label><input type="checkbox" id="fZone"> zone movida</label>
-    <div class="row"><button id="bLoc">📍 Vicino a me</button></div>
-    <div class="row"><button id="bAdd">＋ Segnala nuova attività</button><button id="bClosed">🚫 Segnala attività chiusa</button></div>
-    <div class="legend muted"><span style="background:#1a9850;margin-left:0"></span>probabile<span style="background:#f39c12"></span>da verificare<span style="background:#9aa0a6"></span>da scoprire<span style="background:#8e44ad"></span>da confermare<span style="background:transparent;border:3px solid #8e44ad;width:6px;height:6px"></span>segnalato da Google</div>
-    <div class="muted" id="count"></div>
-    <div class="muted" id="dates"></div>
-  </div>
+<div id="top">
+  <span id="title">MiniPa</span>
+  <div class="seg"><button id="vNotte" class="on"></button><button id="vTutte"></button></div>
+  <button id="bList"></button>
+  <button id="bLang" aria-label="language">EN</button>
 </div>
+<div id="legend"></div>
+<div id="bottom">
+  <button id="bLoc"></button><button id="bAdd"></button><button id="bClosed"></button>
+</div>
+<div id="sheet"><h2><span id="sheetTitle"></span><button id="sheetClose">✕</button></h2><div id="sheetList"></div></div>
 <div id="banner"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="data.js"></script>
 <script>
-// ?osm=dev manda le note al server di prova di OSM invece che a quello vero
+// ?osm=dev manda le segnalazioni al server di prova di OSM invece che a quello vero
 const OSM_API = new URLSearchParams(location.search).get('osm') === 'dev'
   ? 'https://master.apis.dev.openstreetmap.org' : 'https://api.openstreetmap.org';
 const D = window.MINIPA, $ = id => document.getElementById(id);
-const map = L.map('map', { preferCanvas: true }).setView([45.4642, 9.19], 13);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
-  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · ' +
-    'Esercizi © <a href="https://dati.comune.milano.it">Comune di Milano</a> (CC BY 4.0)' }).addTo(map);
 
-const DAYS = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
-const hm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+// ---------- testi IT / EN ----------
+const T = {
+  it: { notte: '🌙 Dopo mezzanotte', tutte: 'Tutte le attività', list: '☰ Più vicini', loc: '📍 Vicino a me',
+        add: '＋ Nuova attività', closed: '🚫 Attività chiusa',
+        lNotte: 'aperto dopo mezzanotte', lGoogle: 'secondo Google, da confermare', lAltro: 'nessuna notizia, segnalaci tu',
+        sNotte: 'Aperto dopo mezzanotte', sNotteVer: 'Aperto dopo mezzanotte · confermato da chi c\'è stato',
+        sGoogle: 'Aperto dopo mezzanotte secondo Google · da confermare', sAltro: 'Non sappiamo se è aperto di notte',
+        noName: 'Minimarket', hours: 'Orari noti', gmaps: 'Apri su Google Maps', web: 'citato da',
+        there: 'Sei lì? Dicci com\'è', newHere: 'Nuova attività in questo punto',
+        open: '✅ Aperto adesso', shut: '❌ Chiuso adesso', mm: '🏪 È un minimarket', gone: '🚫 Attività chiusa',
+        notmm: 'Non è un minimarket', newOpt: 'Minimarket aperto la sera', closes: 'Chiude alle (se lo sai)',
+        posted: 'Orari esposti, es. tutti i giorni 8-2', shopName: 'Insegna o tipo (es. minimarket)',
+        privacy: 'Solo orari e servizi, niente nomi di persone. La segnalazione diventa una nota pubblica e anonima su OpenStreetMap.',
+        send: 'Invia', sending: 'Invio…', thanks: 'Grazie! Nota', next: 'Entrerà nella mappa al prossimo aggiornamento.',
+        fail: 'Invio non riuscito, riprova tra poco', already: 'Hai già segnalato questo negozio, grazie.',
+        tapNew: 'Tocca la mappa nel punto della nuova attività.', tapClosed: 'Tocca il negozio che ha chiuso e scegli "🚫 Attività chiusa".',
+        nearest: 'Aperti dopo mezzanotte più vicini', nearestAll: 'Attività più vicine', go: 'Portami lì',
+        noLoc: 'Posizione non disponibile: uso il centro della mappa.',
+        days: ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'], closedDay: 'chiuso', count: n => `${n} punti` },
+  en: { notte: '🌙 After midnight', tutte: 'All shops', list: '☰ Nearest', loc: '📍 Near me',
+        add: '＋ New shop', closed: '🚫 Shop closed',
+        lNotte: 'open after midnight', lGoogle: 'per Google, to be confirmed', lAltro: 'no info yet, tell us',
+        sNotte: 'Open after midnight', sNotteVer: 'Open after midnight · confirmed by someone who went',
+        sGoogle: 'Open after midnight according to Google · to be confirmed', sAltro: 'We don\'t know if it opens at night',
+        noName: 'Minimarket', hours: 'Known hours', gmaps: 'Open in Google Maps', web: 'cited by',
+        there: 'Are you there? Tell us', newHere: 'New shop at this spot',
+        open: '✅ Open now', shut: '❌ Closed now', mm: '🏪 It\'s a minimarket', gone: '🚫 Shop closed down',
+        notmm: 'Not a minimarket', newOpt: 'Minimarket open late', closes: 'Closes at (if you know)',
+        posted: 'Posted hours, e.g. every day 8-2', shopName: 'Sign or type (e.g. minimarket)',
+        privacy: 'Hours and services only, no personal names. Your report becomes a public, anonymous OpenStreetMap note.',
+        send: 'Send', sending: 'Sending…', thanks: 'Thanks! Note', next: 'It will show up at the next update.',
+        fail: 'Sending failed, try again later', already: 'You already reported this shop, thanks.',
+        tapNew: 'Tap the map where the new shop is.', tapClosed: 'Tap the shop that closed and choose "🚫 Shop closed down".',
+        nearest: 'Nearest open after midnight', nearestAll: 'Nearest shops', go: 'Take me there',
+        noLoc: 'Location unavailable: using the map centre.',
+        days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], closedDay: 'closed', count: n => `${n} places` },
+};
+let lang = (() => { try { return localStorage.getItem('minipa_lang'); } catch { return null; } })()
+  || ((navigator.language || 'it').toLowerCase().startsWith('it') ? 'it' : 'en');
+const t = k => T[lang][k];
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const COLOR = { notte: css('--notte'), google: css('--google'), altro: css('--altro') };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const COLOR = { probabile: '#1a9850', verifica: '#f39c12', da_scoprire: '#9aa0a6', da_confermare: '#8e44ad', escluso: '#ffffff' };
-const LABEL = { probabile: 'probabile', verifica: 'da verificare', da_scoprire: 'da scoprire', da_confermare: 'da confermare', escluso: 'sotto soglia' };
+const hm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 
-function openNow(orari, d = new Date()) {
-  if (!orari) return false;
-  const day = (d.getDay() + 6) % 7, m = d.getHours() * 60 + d.getMinutes(), prev = (day + 6) % 7;
-  return orari[day].some(([a, b]) => a <= m && m < b) || orari[prev].some(([a, b]) => b > 1440 && m < b - 1440);
+// ---------- mappa ----------
+const map = L.map('map', { preferCanvas: true, zoomControl: false }).setView([45.4642, 9.19], 13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
+  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://dati.comune.milano.it">Comune di Milano</a> (CC BY 4.0) · orari: OSM, guide web, Google' }).addTo(map);
+
+const layer = L.layerGroup().addTo(map);
+const markers = D.negozi.features.map(f => {
+  const p = f.properties, [lon, lat] = f.geometry.coordinates;
+  const notte = p.stato !== 'altro';
+  const mk = L.circleMarker([lat, lon], { radius: notte ? 8 : 5, weight: notte ? 2 : 1, color: notte ? '#0b0d10' : '#2a2f38',
+    fillOpacity: notte ? .95 : .7, fillColor: COLOR[p.stato] }).bindPopup(() => popup(p, lat, lon), { maxWidth: 300 });
+  return { p, mk, lat, lon };
+});
+
+let view = 'notte';
+function refresh() {
+  layer.clearLayers();
+  const vis = markers.filter(m => view === 'tutte' || m.p.stato !== 'altro');
+  vis.filter(m => m.p.stato === 'altro').forEach(m => m.mk.addTo(layer));  // grigi sotto
+  vis.filter(m => m.p.stato !== 'altro').forEach(m => m.mk.addTo(layer));  // notturni sopra
+  $('vNotte').classList.toggle('on', view === 'notte');
+  $('vTutte').classList.toggle('on', view === 'tutte');
+  $('legend').innerHTML = `<span class="dot" style="background:${COLOR.notte}"></span>${t('lNotte')}<br>
+    <span class="dot" style="background:${COLOR.google}"></span>${t('lGoogle')}` +
+    (view === 'tutte' ? `<br><span class="dot" style="background:${COLOR.altro}"></span>${t('lAltro')}` : '') +
+    `<br>${t('count')(vis.length)}`;
 }
 
-// ---------- segnalazioni come note OSM ----------
+// ---------- popup e segnalazioni (note OSM #minipa) ----------
+function statoText(p) {
+  return p.stato === 'notte' ? (p.verificato ? t('sNotteVer') : t('sNotte')) : p.stato === 'google' ? t('sGoogle') : t('sAltro');
+}
+function popup(p, lat, lon) {
+  const el = document.createElement('div');
+  const ore = p.orari ? p.orari.map((iv, i) => `${t('days')[i]} ${iv.length ? iv.map(([a, b]) => hm(a) + '–' + hm(b)).join(', ') : t('closedDay')}`).join('<br>') : '';
+  const links = [p.google_link ? `<a target="_blank" rel="noopener" href="${esc(p.google_link)}">${t('gmaps')}</a>` : '',
+    p.fonte_web ? `${t('web')} <a target="_blank" rel="noopener" href="${esc(p.fonte_web.split('|')[1])}">${esc(p.fonte_web.split('|')[0])}</a>` : '',
+    p.osm_id ? `<a target="_blank" rel="noopener" href="https://www.openstreetmap.org/${esc(p.osm_id)}">OSM</a>` : ''].filter(Boolean).join(' · ');
+  el.innerHTML = `<b>${esc(p.nome || t('noName'))}</b><br><span class="muted">${esc(p.indirizzo || '')}${p.NIL ? ' · ' + esc(p.NIL) : ''}</span>
+    <div class="stato" style="color:${COLOR[p.stato]}">${statoText(p)}</div>
+    ${ore ? `<div class="muted">${t('hours')}:<br>${ore}</div>` : ''}
+    ${links ? `<div class="muted">${links}</div>` : ''}`;
+  el.appendChild(form(p, lat, lon));
+  return el;
+}
 function localISO(d = new Date()) {
-  const p = n => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  const q = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${q(d.getMonth() + 1)}-${q(d.getDate())}T${q(d.getHours())}:${q(d.getMinutes())}`;
 }
 const sent = (() => { try { return JSON.parse(localStorage.getItem('minipa_sent') || '{}'); } catch { return {}; } })();
-function remember(key) { sent[key] = Date.now(); try { localStorage.setItem('minipa_sent', JSON.stringify(sent)); } catch {} }
-
-function segForm(p, lat, lon) {
+function remember(k) { sent[k] = Date.now(); try { localStorage.setItem('minipa_sent', JSON.stringify(sent)); } catch {} }
+function form(p, lat, lon) {
   const nuovo = !p;
-  const opts = nuovo ? [['nuovo', 'Minimarket aperto la sera']]
-    : [['aperto', '✅ Aperto adesso'], ['chiuso', '❌ Chiuso adesso'], ['minimarket', '🏪 È un minimarket'], ['chiuso_definitivo', '🚫 Attività chiusa'], ['non_minimarket', 'Non è un minimarket']];
+  const opts = nuovo ? [['nuovo', t('newOpt')]]
+    : [['aperto', t('open')], ['chiuso', t('shut')], ['minimarket', t('mm')], ['chiuso_definitivo', t('gone')], ['non_minimarket', t('notmm')]];
   const el = document.createElement('div');
-  el.className = 'seg';
-  el.innerHTML = `<b>${nuovo ? 'Segnala un nuovo negozio qui' : 'Sei lì? Segnala'}</b>
-    ${!nuovo && sent[p.Codice] ? '<div class="muted">Hai già segnalato questo negozio, grazie.</div>' : ''}
-    ${nuovo ? '<input type="text" maxlength="60" placeholder="Insegna o tipo (es. minimarket, alimentari)" data-f="negozio">' : ''}
-    <div class="row">${opts.map(([v, t]) => `<button data-e="${v}">${t}</button>`).join('')}</div>
-    <label class="muted">Chiude alle (se lo sai) <input type="time" data-f="chiude"></label>
-    <input type="text" maxlength="80" placeholder="Orari esposti, es. tutti i giorni 8-2" data-f="orari">
-    <div class="muted">Solo orari e servizi: niente nomi di persone. La segnalazione diventa una nota pubblica e anonima su OpenStreetMap.</div>
-    <div class="row"><button class="primary" data-send disabled>Invia</button></div>
+  el.className = 'form';
+  el.innerHTML = `<b>${nuovo ? t('newHere') : t('there')}</b>
+    ${!nuovo && sent[p.Codice] ? `<div class="muted">${t('already')}</div>` : ''}
+    ${nuovo ? `<input type="text" maxlength="60" placeholder="${t('shopName')}" data-f="negozio">` : ''}
+    <div class="row">${opts.map(([v, x]) => `<button data-e="${v}">${x}</button>`).join('')}</div>
+    <label class="muted">${t('closes')} <input type="time" data-f="chiude"></label>
+    <input type="text" maxlength="80" placeholder="${t('posted')}" data-f="orari">
+    <div class="muted">${t('privacy')}</div>
+    <div class="row"><button class="primary" data-send disabled>${t('send')}</button></div>
     <div class="muted" data-out></div>`;
   let esito = nuovo ? 'nuovo' : null;
   const send = el.querySelector('[data-send]');
@@ -110,115 +198,83 @@ function segForm(p, lat, lon) {
   });
   send.onclick = async () => {
     const f = k => el.querySelector(`[data-f="${k}"]`)?.value.trim() || '';
-    const nome = nuovo ? f('negozio') : [p.insegna || p.osm_name || p.ov_nome, p.indirizzo].filter(Boolean).join(', ');
+    const nome = nuovo ? f('negozio') : [p.nome, p.indirizzo].filter(Boolean).join(', ');
+    // chiavi in italiano: le rilegge src/segnalazioni.py
     const lines = ['#minipa segnalazione', `esito: ${esito}`, `visto_il: ${localISO()}`];
     if (f('chiude')) lines.push(`chiude_alle: ${f('chiude')}`);
     if (f('orari')) lines.push(`orari_esposti: ${f('orari')}`);
     if (nome) lines.push(`negozio: ${nome}`);
     if (!nuovo) lines.push(`codice: ${p.Codice}`);
     if (p?.osm_id) lines.push(`osm: ${p.osm_id}`);
-    lines.push('', 'Segnalazione dalla mappa MiniPa Milano (negozi aperti la sera, dati aperti).',
+    lines.push('', 'Segnalazione dalla mappa MiniPa Milano (negozi aperti di notte, dati aperti).',
       'Per chi mappa: se confermata, aggiornare opening_hours / stato del negozio.');
-    send.disabled = true; el.querySelector('[data-out]').textContent = 'Invio…';
+    send.disabled = true; el.querySelector('[data-out]').textContent = t('sending');
     try {
       const r = await fetch(`${OSM_API}/api/0.6/notes.json`, { method: 'POST',
         body: new URLSearchParams({ lat: lat.toFixed(6), lon: lon.toFixed(6), text: lines.join('\n') }) });
-      if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 80));
+      if (!r.ok) throw new Error(r.status);
       const id = (await r.json()).properties.id;
       remember(nuovo ? 'new:' + id : p.Codice);
-      el.querySelector('[data-out]').innerHTML = `Grazie! Nota <a target="_blank" href="${OSM_API.replace('api.', 'www.')}/note/${id}">#${id}</a>. Entrerà nella mappa al prossimo aggiornamento.`;
+      el.querySelector('[data-out]').innerHTML = `${t('thanks')} <a target="_blank" rel="noopener" href="${OSM_API.replace('api.', 'www.')}/note/${id}">#${id}</a>. ${t('next')}`;
     } catch (e) {
       send.disabled = false;
-      el.querySelector('[data-out]').textContent = 'Invio non riuscito (' + e.message + '). Riprova tra poco.';
+      el.querySelector('[data-out]').textContent = `${t('fail')} (${e.message}).`;
     }
   };
   return el;
 }
 
-function popup(p, lat, lon) {
-  if (p.fascia === 'da_confermare') {
-    const el = document.createElement('div');
-    el.innerHTML = `<b class="t">Da confermare</b><br>
-      <span class="muted">Possibile negozio aperto la sera, suggerito da Google e non ancora verificato da nessuno.</span><br>
-      <a target="_blank" href="${esc(p.google_link)}">Apri su Google Maps</a> per i dettagli.`;
-    el.appendChild(segForm(p, lat, lon));
-    return el;
-  }
-  const name = p.insegna || p.osm_name || p.ov_nome || '(insegna non mostrata)';
-  const ore = p.orari ? p.orari.map((iv, i) => `${DAYS[i]} ${iv.length ? iv.map(([a, b]) => hm(a) + '–' + hm(b)).join(', ') : 'chiuso'}`).join('<br>') : 'orari non noti';
-  const el = document.createElement('div');
-  el.innerHTML = `<b class="t">${esc(name)}</b><br>${esc(p.indirizzo)}${p.NIL ? ' · ' + esc(p.NIL) : ''}<br>
-    ${p.google_link ? '<span style="color:#8e44ad">Segnalato da Google come aperto la sera: da confermare.</span><br>' : ''}
-    Punteggio <b>${p.score}</b> (${LABEL[p.fascia]})${p.segnalazioni ? ` · ${p.segnalazioni} segnalazioni` : ''}<br>
-    Chiusura più tarda: <b>${p.chiusura_max || 'n.d.'}</b>${p.dopo_mezzanotte ? ' · dopo mezzanotte' : ''}<br>
-    <span class="muted">${ore}</span><br>
-    <span class="muted">Fonte orari: ${esc(p.fonti_orari) || 'nessuna'}${p.osm_id ? ` · <a target="_blank" href="https://www.openstreetmap.org/${p.osm_id}">OSM</a>` : ''}${p.zona_movida ? ' · zona movida ' + esc(p.zona_movida) : ''}${p.google_link ? ` · <a target="_blank" href="${esc(p.google_link)}">Google Maps</a>` : ''}${p.fonte_web ? ` · citato da <a target="_blank" href="${esc(p.fonte_web.split('|')[1])}">${esc(p.fonte_web.split('|')[0])}</a>` : ''}</span>`;
-  el.appendChild(segForm(p, lat, lon));
-  return el;
+// ---------- lista dei più vicini ----------
+let here = null;
+function showList() {
+  const from = here || map.getCenter();
+  const pool = markers.filter(m => view === 'tutte' || m.p.stato !== 'altro');
+  const items = pool.map(m => ({ m, d: map.distance(from, [m.lat, m.lon]) })).sort((a, b) => a.d - b.d).slice(0, 25);
+  $('sheetTitle').textContent = view === 'tutte' ? t('nearestAll') : t('nearest');
+  $('sheetList').innerHTML = (here ? '' : `<div class="muted">${t('noLoc')}</div>`) + items.map(({ m, d }, i) => `
+    <div class="item" data-i="${i}"><span class="dot" style="background:${COLOR[m.p.stato]}"></span>
+      <div class="txt"><b>${esc(m.p.nome || t('noName'))}</b><span class="muted">${esc(m.p.indirizzo || '')} · ${d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km'}</span></div>
+      <a class="go" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${m.lat},${m.lon}">${t('go')}</a></div>`).join('');
+  $('sheetList').querySelectorAll('.item').forEach(row => row.querySelector('.txt').onclick = () => {
+    const m = items[+row.dataset.i].m; $('sheet').style.display = 'none';
+    map.setView([m.lat, m.lon], 17); m.mk.openPopup();
+  });
+  $('sheet').style.display = 'block';
 }
 
-// ---------- mappa e filtri ----------
-const layer = L.layerGroup().addTo(map);
-const markers = D.negozi.features.map(f => {
-  const p = f.properties, [lon, lat] = f.geometry.coordinates;
-  const ring = !!p.google_link && p.fascia !== 'da_confermare';  // negozio noto, segnalato da Google: bordo viola
-  const mk = L.circleMarker([lat, lon], { radius: ring ? 7 : (p.fascia === 'da_scoprire' ? 5 : 7), weight: ring ? 3 : 1,
-    color: ring ? '#8e44ad' : '#333',
-    fillOpacity: .9, fillColor: COLOR[p.fascia] }).bindPopup(() => popup(p, lat, lon));
-  return { p, mk };
-}).sort((a, b) => a.p.score - b.p.score);  // i punteggi alti disegnati sopra
-const zones = L.geoJSON(D.zone, { style: { color: '#8e44ad', weight: 1, fillOpacity: .08 },
-  onEachFeature: (f, l) => l.bindTooltip(`${f.properties.zona} (${f.properties.ordinanza}, perimetro approssimato)`) });
-
-const mun = [...new Set(markers.map(m => m.p.MUNICIPIO).filter(Boolean))].sort((a, b) => a - b);
-$('fMun').innerHTML += mun.map(m => `<option>${m}</option>`).join('');
-
-function refresh() {
-  const ggl = $('fGgl').checked, safe = $('fSafe').checked, now = $('fNow').checked, mid = $('fMid').checked, nw = $('fNew').checked, mu = $('fMun').value, min = +$('fMin').value;
-  $('vMin').textContent = min;
-  layer.clearLayers();
-  let n = 0;
-  for (const { p, mk } of markers) {
-    if (ggl && !safe && (p.fascia === 'da_confermare' || p.google_link)) {  // segnalati da Google: filtri su orari non applicabili
-      if (!(mu && String(p.MUNICIPIO) !== mu)) { mk.addTo(layer); n++; }
-      continue;
-    }
-    if (p.fascia === 'da_confermare') {
-      if (ggl && !safe && !(mu && String(p.MUNICIPIO) !== mu)) { mk.addTo(layer); n++; }
-      continue;
-    }
-    if (p.score < min || (safe && p.fascia !== 'probabile') || (!nw && p.fascia === 'da_scoprire') || (mid && !p.dopo_mezzanotte) ||
-        (mu && String(p.MUNICIPIO) !== mu) || (now && !openNow(p.orari))) continue;
-    mk.addTo(layer); n++;
-  }
-  $('count').textContent = `${n} negozi visibili su ${markers.length}`;
-  $('fZone').checked ? zones.addTo(map) : zones.remove();
-}
-['fGgl', 'fSafe', 'fNow', 'fMid', 'fNew', 'fMun', 'fMin', 'fZone'].forEach(id => $(id).addEventListener('input', refresh));
-
-$('toggle').onclick = () => { $('panel').classList.toggle('closed'); $('arrow').textContent = $('panel').classList.contains('closed') ? '▼' : '▲'; };
-if (innerWidth < 600) $('toggle').onclick();
-
-function banner(t) { $('banner').textContent = t; $('banner').style.display = t ? 'block' : 'none'; }
-$('bLoc').onclick = () => map.locate({ setView: true, maxZoom: 17 });
-let me;
-map.on('locationfound', e => { me?.remove(); me = L.circle(e.latlng, { radius: e.accuracy, weight: 1 }).addTo(map); });
-map.on('locationerror', () => banner('Posizione non disponibile.'));
-
-let adding = false;
-$('bAdd').onclick = () => { adding = true; banner('Tocca la mappa nel punto della nuova attività.'); };
-// attività chiusa: mostra tutti i negozi e chiede di toccare quello chiuso (nel riquadro: "Attività chiusa")
-$('bClosed').onclick = () => { $('fSafe').checked = false; $('fNew').checked = true; refresh();
-  banner('Tocca il negozio che ha chiuso e scegli "🚫 Attività chiusa".'); setTimeout(() => banner(''), 6000); };
+// ---------- pulsanti ----------
+function banner(x, ms) { $('banner').textContent = x; $('banner').style.display = x ? 'block' : 'none'; if (ms) setTimeout(() => banner(''), ms); }
+let adding = false, me;
+$('vNotte').onclick = () => { view = 'notte'; refresh(); };
+$('vTutte').onclick = () => { view = 'tutte'; refresh(); };
+$('bList').onclick = () => {
+  if (here) return showList();
+  map.locate({ setView: false, timeout: 8000 });
+  map.once('locationfound', showList); map.once('locationerror', showList);
+};
+$('sheetClose').onclick = () => { $('sheet').style.display = 'none'; };
+$('bLoc').onclick = () => map.locate({ setView: true, maxZoom: 16 });
+map.on('locationfound', e => { here = e.latlng; me?.remove(); me = L.circle(e.latlng, { radius: e.accuracy, weight: 1, color: '#7aa2ff' }).addTo(map); });
+map.on('locationerror', () => banner(t('noLoc'), 3000));
+$('bAdd').onclick = () => { adding = true; banner(t('tapNew')); };
+$('bClosed').onclick = () => { view = 'tutte'; refresh(); banner(t('tapClosed'), 6000); };
 map.on('click', e => {
   if (!adding) return;
   adding = false; banner('');
-  L.popup().setLatLng(e.latlng).setContent(segForm(null, e.latlng.lat, e.latlng.lng)).openOn(map);
+  L.popup({ maxWidth: 300 }).setLatLng(e.latlng).setContent(form(null, e.latlng.lat, e.latlng.lng)).openOn(map);
 });
-
-const m = D.meta;
-$('dates').textContent = `Dati: DS49 ${(m.ds49.aggiornato_il || '').slice(0, 10)}, DS58 ${(m.ds58.aggiornato_il || '').slice(0, 10)}, OSM ${(m.osm_shops.osm_base || '').slice(0, 10)}`;
-refresh();
+$('bLang').onclick = () => { lang = lang === 'it' ? 'en' : 'it'; try { localStorage.setItem('minipa_lang', lang); } catch {} texts(); };
+function texts() {
+  document.documentElement.lang = lang;
+  $('vNotte').textContent = t('notte'); $('vTutte').textContent = t('tutte'); $('bList').textContent = t('list');
+  $('bLoc').textContent = t('loc'); $('bAdd').textContent = t('add'); $('bClosed').textContent = t('closed');
+  $('bLang').textContent = lang === 'it' ? 'EN' : 'IT';
+  map.closePopup(); refresh(); placeLegend();
+}
+// la barra in alto può andare su due righe: la legenda si mette sotto
+function placeLegend() { $('legend').style.top = ($('top').getBoundingClientRect().bottom + 6) + 'px'; }
+addEventListener('resize', placeLegend);
+texts();
 </script>
 </body>
 </html>

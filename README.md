@@ -68,6 +68,22 @@ Punteggio = 35·identikit + 25·contesto + 40·orari. Ogni blocco vale da 0 a 1.
 - se c'è l'insegna: raggio 30 m e `token_set_ratio` ≥ 70;
 - se l'insegna manca: l'elemento OSM più vicino entro 30 m, assegnato a un solo negozio.
 
+## La mappa (dal 10/12/2026)
+
+Pensata per chi esce la sera e la usa dal telefono: tema scuro, italiano e inglese (scelti dalla lingua del telefono, con un pulsante per cambiare).
+
+- **Due viste:**
+  - **🌙 Dopo mezzanotte** (quella di default);
+  - **Tutte le attività**: circa 3.000 punti, cioè misti fino a 100 m², alimentari con un indizio da minimarket e negozi trovati da altre fonti. Serve a segnalare i negozi di cui non sappiamo nulla.
+- **Tre colori:**
+  - 🟢 aperto dopo mezzanotte secondo segnalazioni, OSM o guide web;
+  - 🟣 aperto dopo mezzanotte solo secondo Google, da confermare;
+  - ⚪ nessuna notizia.
+- **Pulsanti:** ☰ Più vicini (lista ordinata per distanza, con "Portami lì"), 📍 Vicino a me, ＋ Nuova attività, 🚫 Attività chiusa.
+- **Punteggio e fasce** restano nei file di output: servono solo a ordinare e a calibrare.
+
+**Google e termini EEA.** Mostrare "aperto dopo mezzanotte secondo Google" su una mappa non Google è **contrario ai termini EEA di Google Maps Platform**, che con una mappa consentono solo posizione e place_id. È una scelta consapevole di Giovanni (10/12/2026) e il rischio, cioè il blocco dell'account Cloud, è a suo carico. Per tornare indietro basta togliere `g_notte` da `places_match.py`.
+
 ## Segnalazioni (note OpenStreetMap)
 
 Chi apre la mappa può toccare un negozio e segnalare:

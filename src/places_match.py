@@ -60,7 +60,10 @@ def run():
     sera = m[(m.g_cmax >= 22 * 60) & m.tipo.isin(TIPI_OK)].sort_values("g_cmax", ascending=False)
     sera.drop(columns=["g_cmax"]).to_csv(OUTPUT / "coda_google.csv", index=False, encoding="utf-8-sig")
     # per la mappa pubblica: SOLO place_id e coordinate (consentiti dai termini EEA), con data di download
-    sera[["place_id", "lat", "lon", "scaricato_il"]].to_csv(MANUAL / "google_da_confermare.csv", index=False)
+    # g_notte: Google lo dà aperto dopo mezzanotte. Contrario ai termini EEA (solo posizione e place_id):
+    # scelta consapevole di Giovanni del 10/12/2026, rischio a suo carico.
+    sera.assign(g_notte=sera.g_dopo_mezzanotte.astype(bool))[["place_id", "lat", "lon", "scaricato_il", "g_notte"]].to_csv(
+        MANUAL / "google_da_confermare.csv", index=False)
     print(f"luoghi Google: {len(g)}, abbinati a negozi MiniPa: {ok.sum()}")
     print(f"aperti dopo le 22 (alimentari generici): {len(sera)}; dopo mezzanotte: {int(sera.g_dopo_mezzanotte.sum())}; "
           f"senza corrispondenza in MiniPa: {int((sera.Codice == '').sum())}")

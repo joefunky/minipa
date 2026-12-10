@@ -97,6 +97,7 @@ def build():
     later = np.nan_to_num(late) > cmax.fillna(0).to_numpy()
     shops["chiusura_max"] = np.where(later & (seg_b > 0), [oh.fmt(int(v)) if v == v else "" for v in late], shops.chiusura_max)
     shops["segnalazioni"] = ev.seg_n.fillna(0).astype(int).to_numpy()
+    shops["seg_notte"] = (ev.seg_aperti_notte.fillna(0) > 0).to_numpy()
     contro = (ev.seg_chiusi_notte.fillna(0) > ev.seg_aperti_notte.fillna(0)).to_numpy()
     escludi = ev.seg_escludi.fillna(False).astype(bool).to_numpy()
     # confermato "è un minimarket" da chi era lì: l'identikit vale almeno 0,8
@@ -118,6 +119,18 @@ def build():
     shops["fascia"] = fascia(shops.score)
     shops["candidato"] = cand & ~shops.catena
     shops = google_punti.mark(shops)
+    shops["chiuso"] = escludi
+    # universo della vista "Tutte le attività": alimentari e misti piccoli, niente catene né specializzati
+    sup = pd.to_numeric(shops.superficie_vendita, errors="coerce")
+    spec = shops.ov_categoria.notna() & shops.ov_categoria.ne("") & ~shops.ov_categoria.isin(
+        ["convenience_store", "grocery_store", "liquor_store", "market", "food_and_beverage_store"])
+    # misti fino a 100 m², alimentari con un indizio da minimarket, record da altre fonti (circa 3.000 punti)
+    names = shops.insegna.fillna("") + " " + shops.osm_name.fillna("") + " " + shops.ov_nome.fillna("")
+    indizi = (names.str.contains(F.KEYWORDS) | shops.osm_shop.eq("convenience")
+              | shops.ov_categoria.isin(["convenience_store", "grocery_store"]))
+    extra = shops.Codice.astype(str).str.contains("^(?:OSM|OVT|WEB|GGL|SEG):")
+    shops["universo"] = ((((shops.settore == "misto") & (sup <= 100)) | ((shops.settore == "alimentare") & indizi) | extra)
+                         & ~shops.catena & ~spec)
     SEG.write_ground_truth(notes)
     return shops, pre
 
@@ -160,7 +173,8 @@ def _area(df, shops, lon, lat):
 COLS = ["Codice", "insegna", "indirizzo", "CAP", "MUNICIPIO", "NIL", "lat", "lon", "settore",
         "superficie_vendita", "codice_ateco", "score", "fascia", "b_identikit", "b_contesto", "b_orari",
         "catena", "candidato", "chiusura_max", "dopo_mezzanotte", "h24", "fonti_orari", "n_pe_200m",
-        "zona_movida", "osm_id", "osm_shop", "osm_name", "osm_opening_hours", "match_tipo", "match_dist_m", "segnalazioni", "ov_nome", "ov_categoria", "ov_stato", "ov_match", "fonte_web", "google_link", "n_spettacolo_300m", "artigiano_stesso_civico"]
+        "zona_movida", "osm_id", "osm_shop", "osm_name", "osm_opening_hours", "match_tipo", "match_dist_m", "segnalazioni", "ov_nome", "ov_categoria", "ov_stato", "ov_match", "fonte_web", "google_link", "n_spettacolo_300m", "artigiano_stesso_civico",
+        "google_notte", "seg_notte", "chiuso", "universo"]
 
 
 _LEGAL = re.compile(r"\b(?:s\.?\s?r\.?\s?l|s\.?\s?n\.?\s?c|s\.?\s?a\.?\s?s|s\.?\s?p\.?\s?a|soc|ditta|"
@@ -194,15 +208,28 @@ def write(shops, pre):
     fc = {"type": "FeatureCollection", "features": [feat(r) for _, r in out.iterrows()]}
     (OUTPUT / "minipa_milano.geojson").write_text(json.dumps(fc, ensure_ascii=False), encoding="utf-8")
 
-    # per la mappa: solo fasce >= 40, in un .js così index.html si apre anche da file://
-    keep = ["Codice", "insegna", "osm_name", "ov_nome", "indirizzo", "MUNICIPIO", "NIL", "score", "fascia", "chiusura_max",
-            "dopo_mezzanotte", "fonti_orari", "osm_id", "zona_movida", "segnalazioni", "fonte_web", "google_link", "orari"]
-    web = {"type": "FeatureCollection", "features": [
-        {"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(c, 6) for c in f["geometry"]["coordinates"]]},
-         "properties": {k: (public_name(v) if k in ("insegna", "osm_name", "ov_nome") else v)
-                        for k, v in ((k, f["properties"].get(k)) for k in keep)}}
-        for f in fc["features"] if (f["properties"]["score"] >= 30 and f["properties"]["candidato"]) or f["properties"]["fascia"] == "da_confermare"
-        or (f["properties"].get("google_link") and f["properties"]["candidato"])]}
+    # per la mappa (in un .js così index.html si apre anche da file://). Tre stati:
+    #   notte  = aperto dopo mezzanotte secondo segnalazioni, OSM o fonti web (verde)
+    #   google = aperto dopo mezzanotte solo secondo Google, da confermare (viola)
+    #   altro  = nessuna notizia sugli orari notturni (grigio, vista "Tutte le attività")
+    def web_feat(f):
+        p = f["properties"]
+        nome = next((n for n in (public_name(p.get(k)) for k in ("insegna", "osm_name", "ov_nome")) if n), None)
+        stato = "notte" if (p.get("dopo_mezzanotte") or p.get("seg_notte")) else "google" if p.get("google_notte") else "altro"
+        props = {"Codice": p["Codice"], "nome": nome, "indirizzo": p.get("indirizzo"), "NIL": p.get("NIL"), "stato": stato,
+                 "verificato": bool(p.get("seg_notte")), "chiusura_max": p.get("chiusura_max"),
+                 "fonti_orari": p.get("fonti_orari"), "osm_id": p.get("osm_id"), "fonte_web": p.get("fonte_web"),
+                 "google_link": p.get("google_link"), "segnalazioni": p.get("segnalazioni"), "score": p.get("score"),
+                 "orari": p.get("orari")}
+        return {"type": "Feature", "properties": props,
+                "geometry": {"type": "Point", "coordinates": [round(c, 6) for c in f["geometry"]["coordinates"]]}}
+
+    def in_mappa(p):
+        if p.get("catena") or p.get("chiuso"):
+            return False
+        return bool(p.get("universo") or p.get("dopo_mezzanotte") or p.get("seg_notte") or p.get("google_notte")
+                    or str(p["Codice"]).startswith(("GGL:", "WEB:", "SEG:")))
+    web = {"type": "FeatureCollection", "features": [web_feat(f) for f in fc["features"] if in_mappa(f["properties"])]}
     zones = json.loads((INTERIM / "zone_movida.geojson").read_text(encoding="utf-8"))
     meta = {k: json.loads((RAW / f"{k}.meta.json").read_text(encoding="utf-8")) for k in ("ds49", "ds58", "osm_shops")}
     (WEB / "data.js").write_text("window.MINIPA=" + json.dumps({"negozi": web, "zone": zones, "meta": meta},

@@ -33,12 +33,15 @@ def load():
         return pd.DataFrame(columns=["place_id", "lat", "lon", "scaricato_il"])
     g = pd.read_csv(FILE)
     limite = (date.today() - timedelta(days=SCADENZA_GIORNI)).isoformat()
-    return g[g.scaricato_il >= limite].drop_duplicates("place_id").reset_index(drop=True)
+    g = g[g.scaricato_il >= limite].drop_duplicates("place_id").reset_index(drop=True)
+    g["g_notte"] = g.g_notte.astype(str).str.lower().eq("true") if "g_notte" in g else False
+    return g
 
 
 def add(shops, pre, area):
     """Aggancia i punti Google ai negozi esistenti o li aggiunge come record GGL."""
     shops["google_link"] = None
+    shops["google_notte"] = False
     g = load()
     if g.empty:
         return shops, pre
@@ -48,11 +51,14 @@ def add(shops, pre, area):
     ok = np.isfinite(d)
     for k in np.flatnonzero(ok):
         shops.at[cand[j[k]], "google_link"] = link(g.place_id[k])
+        if g.g_notte[k]:
+            shops.at[cand[j[k]], "google_notte"] = True
     nuovi = g[~ok]
     if len(nuovi):
         rec = pd.DataFrame({"Codice": "GGL:" + nuovi.place_id, "insegna": None, "indirizzo": "",
                             "lon": nuovi.lon.to_numpy(), "lat": nuovi.lat.to_numpy(), "settore": "alimentare",
-                            "match_tipo": "google", "google_link": nuovi.place_id.map(link).to_numpy()})
+                            "match_tipo": "google", "google_link": nuovi.place_id.map(link).to_numpy(),
+                            "google_notte": nuovi.g_notte.to_numpy()})
         area(rec, shops, rec.lon, rec.lat)
         shops = pd.concat([shops, rec], ignore_index=True)
         pre = pd.concat([pre, pd.Series(True, index=range(len(rec)))], ignore_index=True)
