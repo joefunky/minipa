@@ -102,6 +102,10 @@ Con "＋ Nuovo negozio" si aggiunge un punto che non è in mappa.
 
 **Termini EEA di Google Maps Platform:** con una mappa qualsiasi si possono usare solo latitudine, longitudine e place_id ([Places API adjustments for EEA customers](https://developers.google.com/maps/comms/eea/places)). Resta da verificare nel documento "EEA Places API Permitted Uses" se sia lecito scegliere i punti in base agli orari: è una decisione presa da Giovanni il 22/11/2026.
 
+**Bordo viola (dal 10/12/2026):** i negozi che abbiamo già e che Google dà aperti dopo le 22 hanno il contorno viola e la riga "segnalato da Google: da confermare". Si vedono anche se il nostro punteggio è basso: nel giro completo del 10/12 Google ne ha indicati 309, e **192 di questi il nostro modello li aveva esclusi**. Gli orari Google, in generale, prevedono i negozi notturni molto meglio del modello sui dati aperti, che resta utile come classifica.
+
+**Insegne sulla mappa pubblica:** si mostrano solo se contengono una parola merceologica (minimarket, market, alimentari, food…). Un'insegna generica può essere il nome e cognome del titolare.
+
 **Regole dei punti viola:**
 - scadono dopo 30 giorni se non vengono riscaricati;
 - con la prima segnalazione sul posto diventano negozi MiniPa normali;

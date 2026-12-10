@@ -47,7 +47,7 @@
     <label>Punteggio minimo: <b id="vMin">30</b><input type="range" id="fMin" min="30" max="100" value="30"></label>
     <label><input type="checkbox" id="fZone"> zone movida</label>
     <div class="row"><button id="bLoc">📍 Vicino a me</button><button id="bAdd">＋ Nuovo negozio</button></div>
-    <div class="legend muted"><span style="background:#1a9850;margin-left:0"></span>probabile<span style="background:#f39c12"></span>da verificare<span style="background:#9aa0a6"></span>da scoprire<span style="background:#8e44ad"></span>da confermare</div>
+    <div class="legend muted"><span style="background:#1a9850;margin-left:0"></span>probabile<span style="background:#f39c12"></span>da verificare<span style="background:#9aa0a6"></span>da scoprire<span style="background:#8e44ad"></span>da confermare<span style="background:transparent;border:3px solid #8e44ad;width:6px;height:6px"></span>segnalato da Google</div>
     <div class="muted" id="count"></div>
     <div class="muted" id="dates"></div>
   </div>
@@ -68,8 +68,8 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
 const DAYS = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
 const hm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const COLOR = { probabile: '#1a9850', verifica: '#f39c12', da_scoprire: '#9aa0a6', da_confermare: '#8e44ad' };
-const LABEL = { probabile: 'probabile', verifica: 'da verificare', da_scoprire: 'da scoprire', da_confermare: 'da confermare' };
+const COLOR = { probabile: '#1a9850', verifica: '#f39c12', da_scoprire: '#9aa0a6', da_confermare: '#8e44ad', escluso: '#ffffff' };
+const LABEL = { probabile: 'probabile', verifica: 'da verificare', da_scoprire: 'da scoprire', da_confermare: 'da confermare', escluso: 'sotto soglia' };
 
 function openNow(orari, d = new Date()) {
   if (!orari) return false;
@@ -143,10 +143,11 @@ function popup(p, lat, lon) {
     el.appendChild(segForm(p, lat, lon));
     return el;
   }
-  const name = p.insegna || p.osm_name || p.ov_nome || '(insegna non indicata)';
+  const name = p.insegna || p.osm_name || p.ov_nome || '(insegna non mostrata)';
   const ore = p.orari ? p.orari.map((iv, i) => `${DAYS[i]} ${iv.length ? iv.map(([a, b]) => hm(a) + '–' + hm(b)).join(', ') : 'chiuso'}`).join('<br>') : 'orari non noti';
   const el = document.createElement('div');
   el.innerHTML = `<b class="t">${esc(name)}</b><br>${esc(p.indirizzo)}${p.NIL ? ' · ' + esc(p.NIL) : ''}<br>
+    ${p.google_link ? '<span style="color:#8e44ad">Segnalato da Google come aperto la sera: da confermare.</span><br>' : ''}
     Punteggio <b>${p.score}</b> (${LABEL[p.fascia]})${p.segnalazioni ? ` · ${p.segnalazioni} segnalazioni` : ''}<br>
     Chiusura più tarda: <b>${p.chiusura_max || 'n.d.'}</b>${p.dopo_mezzanotte ? ' · dopo mezzanotte' : ''}<br>
     <span class="muted">${ore}</span><br>
@@ -159,7 +160,9 @@ function popup(p, lat, lon) {
 const layer = L.layerGroup().addTo(map);
 const markers = D.negozi.features.map(f => {
   const p = f.properties, [lon, lat] = f.geometry.coordinates;
-  const mk = L.circleMarker([lat, lon], { radius: p.fascia === 'da_scoprire' ? 5 : 7, weight: 1, color: '#333',
+  const ring = !!p.google_link && p.fascia !== 'da_confermare';  // negozio noto, segnalato da Google: bordo viola
+  const mk = L.circleMarker([lat, lon], { radius: ring ? 7 : (p.fascia === 'da_scoprire' ? 5 : 7), weight: ring ? 3 : 1,
+    color: ring ? '#8e44ad' : '#333',
     fillOpacity: .9, fillColor: COLOR[p.fascia] }).bindPopup(() => popup(p, lat, lon));
   return { p, mk };
 }).sort((a, b) => a.p.score - b.p.score);  // i punteggi alti disegnati sopra
@@ -175,7 +178,11 @@ function refresh() {
   layer.clearLayers();
   let n = 0;
   for (const { p, mk } of markers) {
-    if (p.fascia === 'da_confermare') {  // solo posizione da Google: filtri su orari non applicabili
+    if (ggl && !safe && (p.fascia === 'da_confermare' || p.google_link)) {  // segnalati da Google: filtri su orari non applicabili
+      if (!(mu && String(p.MUNICIPIO) !== mu)) { mk.addTo(layer); n++; }
+      continue;
+    }
+    if (p.fascia === 'da_confermare') {
       if (ggl && !safe && !(mu && String(p.MUNICIPIO) !== mu)) { mk.addTo(layer); n++; }
       continue;
     }

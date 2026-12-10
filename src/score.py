@@ -168,8 +168,14 @@ _LEGAL = re.compile(r"\b(?:s\.?\s?r\.?\s?l|s\.?\s?n\.?\s?c|s\.?\s?a\.?\s?s|s\.?\
 
 
 def public_name(n):
-    """Sulla mappa pubblica niente ragioni sociali (possono contenere nomi di persone, §2)."""
-    return None if not isinstance(n, str) or not n.strip() or _LEGAL.search(n) else n
+    """Sulla mappa pubblica un'insegna compare solo se è merceologica (§2).
+
+    Niente ragioni sociali, e niente insegne senza parole come minimarket/market/alimentari/food:
+    un'insegna generica può essere il nome e cognome del titolare (es. tabaccherie, ditte individuali).
+    """
+    if not isinstance(n, str) or not n.strip() or _LEGAL.search(n):
+        return None
+    return n if F.KEYWORDS.search(n) else None
 
 
 def write(shops, pre):
@@ -195,7 +201,8 @@ def write(shops, pre):
         {"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(c, 6) for c in f["geometry"]["coordinates"]]},
          "properties": {k: (public_name(v) if k in ("insegna", "osm_name", "ov_nome") else v)
                         for k, v in ((k, f["properties"].get(k)) for k in keep)}}
-        for f in fc["features"] if (f["properties"]["score"] >= 30 and f["properties"]["candidato"]) or f["properties"]["fascia"] == "da_confermare"]}
+        for f in fc["features"] if (f["properties"]["score"] >= 30 and f["properties"]["candidato"]) or f["properties"]["fascia"] == "da_confermare"
+        or (f["properties"].get("google_link") and f["properties"]["candidato"])]}
     zones = json.loads((INTERIM / "zone_movida.geojson").read_text(encoding="utf-8"))
     meta = {k: json.loads((RAW / f"{k}.meta.json").read_text(encoding="utf-8")) for k in ("ds49", "ds58", "osm_shops")}
     (WEB / "data.js").write_text("window.MINIPA=" + json.dumps({"negozi": web, "zone": zones, "meta": meta},
